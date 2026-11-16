@@ -1,0 +1,1231 @@
+openapi: 3.1.0
+info:
+  title: MTMS API
+  version: 1.0.0
+  description: >-
+    MTMS HTTP contract. super_admin has global organization access; admin is a company
+    administrator. Dispatcher/customer and company admin access remain organization-scoped.
+    Current database roles and active sessions are checked on every authenticated request.
+servers:
+  - url: /api/v1
+paths:
+  /auth/signup:
+    post:
+      operationId: signup
+      summary: Register a new company and its first company administrator
+      description: >-
+        Public self-registration. Always creates a new organization and role admin; clients
+        cannot choose a role or an existing organization. The company, user and refresh session
+        commit atomically. Email is globally unique without case sensitivity; duplicate emails
+        return 409 without leaving a company or issuing cookies. Company names need not be unique.
+        Returns a session like login plus the created company. Limited to five attempts per IP
+        per minute per process, separately from login. Requires same-origin JSON browser requests.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SignupInput' }
+      responses:
+        '201':
+          description: Company, company administrator and session created; response must not be cached.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/responses/SessionResponse/headers/Set-Cookie'
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SignupResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/paths/~1auth~1login/post/responses/403' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/paths/~1auth~1login/post/responses/413' }
+        '415': { $ref: '#/paths/~1auth~1login/post/responses/415' }
+        '429':
+          description: Five signup attempts per IP per minute exceeded.
+          headers:
+            Retry-After:
+              schema: { type: integer }
+              description: Seconds until another attempt may be made.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '500':
+          description: Registration failed; company, user and session were rolled back, with no cookie issued.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+  /auth/login:
+    post:
+      operationId: login
+      summary: Authenticate an existing user
+      description: >-
+        Returns a 15-minute access JWT in JSON and a seven-day opaque refresh token in
+        an HttpOnly, SameSite=Strict cookie scoped to /api/v1/auth. Secure is enabled in
+        DEV/PROD. Supports same-origin browsers; CORS is not enabled. Limited to ten
+        attempts per IP per minute per process.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, format: password, minLength: 1, maxLength: 128 }
+      responses:
+        '200':
+          $ref: '#/components/responses/SessionResponse'
+        '400':
+          description: Invalid JSON or request validation failure.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '401':
+          description: Unknown email or incorrect password; both return UNAUTHENTICATED.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Cross-site browser request rejected.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '413':
+          description: JSON body exceeds the application size limit.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '415':
+          description: Request must use application/json with a supported encoding and charset.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '429':
+          description: Too many login attempts.
+          headers:
+            Retry-After:
+              schema: { type: integer }
+              description: Seconds until another attempt may be made.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '500':
+          description: Internal failure; no tokens are issued.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+  /auth/refresh:
+    post:
+      operationId: refresh
+      summary: Rotate the current session tokens
+      description: >-
+        Atomically replaces the refresh token and issues a new access JWT. Reusing an
+        old token revokes the entire family, including its access tokens. Clients must
+        serialize refresh requests. Returns the same JSON and cookie shape as login.
+      security: [{ refreshCookie: [] }]
+      requestBody:
+        $ref: '#/components/requestBodies/EmptyJson'
+      responses:
+        '200':
+          $ref: '#/components/responses/SessionResponse'
+        '401':
+          description: Missing, malformed, unknown, expired or revoked refresh token; clears the cookie.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          $ref: '#/paths/~1auth~1login/post/responses/403'
+        '415':
+          $ref: '#/paths/~1auth~1login/post/responses/415'
+        '500':
+          description: Rotation failed; all database changes were rolled back.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Revoke the current session and clear its cookie
+      description: >-
+        Revokes the entire refresh family and immediately invalidates its access JWTs.
+        Other sessions remain active. Older rotated cookies are accepted. Unknown or
+        already logged-out well-formed refresh tokens also return 204.
+      security: [{ refreshCookie: [] }]
+      requestBody:
+        $ref: '#/components/requestBodies/EmptyJson'
+      responses:
+        '204':
+          description: Session revoked; refresh_token cookie cleared using its original path and flags.
+        '401':
+          description: Missing, malformed or duplicate refresh cookie.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          $ref: '#/paths/~1auth~1login/post/responses/403'
+        '415':
+          $ref: '#/paths/~1auth~1login/post/responses/415'
+        '500':
+          $ref: '#/paths/~1auth~1login/post/responses/500'
+  /users:
+    post:
+      operationId: createUser
+      summary: Create a user as a company or global administrator
+      description: >-
+        Company admin creates only within their organization and cannot assign super_admin.
+        Global super_admin may select any organization and assign any role. Omitted organizationId
+        defaults to the actor's associated organization. Passwords are preserved and hashed with
+        scrypt. Email is trimmed/lowercased and globally unique without case sensitivity.
+        Responses and logs never include passwords or password hashes. Response is not cacheable.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateUser' }
+      responses:
+        '201':
+          description: Created user; Cache-Control is no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [user]
+                    properties:
+                      user: { $ref: '#/components/schemas/ManagedUser' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    get:
+      operationId: listUsers
+      summary: List users visible to a company or global administrator
+      description: >-
+        Company admin sees only their company's users and totals. Global super_admin sees every
+        organization by default. All filters combine. Unknown/repeated query parameters return 400.
+        Rows and total use one repeatable-read snapshot; ordering is createdAt DESC, id DESC.
+        Response is not cacheable and never contains password hashes.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: organizationId
+          in: query
+          description: Global administrators may select any organization; company admins may select only their own.
+          schema: { type: string, format: uuid }
+        - name: role
+          in: query
+          schema: { $ref: '#/components/schemas/UserRole' }
+        - name: email
+          in: query
+          description: Exact, case-insensitive email filter; trimmed/lowercased.
+          schema: { type: string, format: email, maxLength: 254 }
+      responses:
+        '200':
+          description: Authorized users and pagination; Cache-Control is no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [users, pagination]
+                    properties:
+                      users:
+                        type: array
+                        items: { $ref: '#/components/schemas/ManagedUser' }
+                      pagination: { $ref: '#/components/schemas/Pagination' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /users/me:
+    get:
+      operationId: getCurrentUser
+      summary: Get the current authenticated user
+      description: >-
+        Validates the access JWT and its active session in PostgreSQL. Returns current
+        user details and role; password hashes and refresh tokens are never returned.
+        Response is not cacheable.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Current user.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [user]
+                    properties:
+                      user:
+                        $ref: '#/components/schemas/User'
+        '401':
+          description: Invalid JWT, deleted user, tenant mismatch or inactive session.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '500':
+          $ref: '#/paths/~1auth~1login/post/responses/500'
+  /shipments:
+    post:
+      operationId: createShipment
+      summary: Create a draft shipment in the current organization
+      description: >-
+        Requires super_admin, admin or dispatcher. Locations must be shared or owned by the current
+        organization. super_admin may select organizationId; creator and DRAFT status are server-assigned.
+        The shipment and its creation event are saved atomically.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateShipment' }
+      responses:
+        '201':
+          description: Created shipment.
+          headers:
+            Location:
+              schema: { type: string }
+              description: URL of the new shipment.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShipmentResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    get:
+      operationId: listShipments
+      summary: List shipments in the current organization
+      description: >-
+        Global super_admin sees all organizations by default and may select organizationId.
+        Available to all authenticated roles. Ordered by createdAt DESC, id DESC.
+        Status and reference filters are combined; reference matching is exact and case-sensitive.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationSelection'
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/ShipmentStatus' }
+        - name: referenceNumber
+          in: query
+          schema: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '200':
+          description: Shipments and pagination from a consistent database snapshot.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [shipments, pagination]
+                    properties:
+                      shipments:
+                        type: array
+                        items: { $ref: '#/components/schemas/Shipment' }
+                      pagination:
+                        type: object
+                        required: [page, pageSize, total, totalPages]
+                        properties:
+                          page: { type: integer, minimum: 1 }
+                          pageSize: { type: integer, minimum: 1, maximum: 100 }
+                          total: { type: integer, minimum: 0 }
+                          totalPages: { type: integer, minimum: 0 }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /shipments/{id}:
+    get:
+      operationId: getShipment
+      summary: Get a shipment in the current organization
+      description: Foreign and missing shipments return 404 for company roles; super_admin may access foreign shipments.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Shipment details.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShipmentResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    patch:
+      operationId: updateShipment
+      summary: Partially update a shipment in the current organization
+      description: >-
+        Requires super_admin, admin or dispatcher. Omitted fields are preserved. Status transitions are
+        DRAFT to PLANNED to IN_PROGRESS to COMPLETED; cancellation is allowed from a non-terminal
+        status. Completion requires at least one non-cancelled leg and all such legs completed.
+        Status events are saved atomically. Repeating the current status adds no duplicate event.
+        Planning requires a connected non-cancelled route with matching shipment endpoints and
+        non-decreasing known planned times. Route validity is preserved by later updates;
+        incomplete drafts and cancellation remain allowed.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateShipment' }
+      responses:
+        '200':
+          description: Updated shipment.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShipmentResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/BusinessRuleViolation' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /locations:
+    post:
+      operationId: createLocation
+      summary: Create a location in the current organization
+      description: >-
+        Requires super_admin, admin or dispatcher. Country and IATA codes are trimmed and uppercased.
+        Non-null IATA codes are allowed only for airports and must be unique within the
+        organization. Only super_admin may select organizationId; shared creation is not supported.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateLocation' }
+      responses:
+        '201':
+          description: Created location.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [location]
+                    properties:
+                      location: { $ref: '#/components/schemas/Location' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    get:
+      operationId: listLocations
+      summary: List shared locations and locations of the current organization
+      description: >-
+        Global super_admin sees all organizations by default and may select organizationId.
+        Available to all authenticated roles. Filters are combined with tenant visibility.
+        Ordered by createdAt DESC, id DESC. Country and IATA codes are normalized to uppercase;
+        city matches exactly without case sensitivity.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationSelection'
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/LocationType' }
+        - name: countryCode
+          in: query
+          schema: { type: string, pattern: '^[A-Za-z]{2}$' }
+        - name: city
+          in: query
+          schema: { type: string, minLength: 1, maxLength: 100 }
+        - name: iataCode
+          in: query
+          schema: { type: string, pattern: '^[A-Za-z]{3}$' }
+      responses:
+        '200':
+          description: Accessible locations and pagination from a consistent database snapshot.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [locations, pagination]
+                    properties:
+                      locations:
+                        type: array
+                        items: { $ref: '#/components/schemas/Location' }
+                      pagination:
+                        type: object
+                        required: [page, pageSize, total, totalPages]
+                        properties:
+                          page: { type: integer, minimum: 1 }
+                          pageSize: { type: integer, minimum: 1, maximum: 100 }
+                          total: { type: integer, minimum: 0 }
+                          totalPages: { type: integer, minimum: 0 }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /carriers:
+    post:
+      operationId: createCarrier
+      summary: Create a carrier in the current organization
+      description: >-
+        Requires super_admin, admin or dispatcher. Each carrier supports one transport mode. Name is
+        trimmed; duplicate names are allowed. Organization is assigned by the server.
+        Shared carriers cannot be created through this endpoint.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateCarrier' }
+      responses:
+        '201':
+          description: Created carrier.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [carrier]
+                    properties:
+                      carrier: { $ref: '#/components/schemas/Carrier' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    get:
+      operationId: listCarriers
+      summary: List shared carriers and carriers of the current organization
+      description: >-
+        Global super_admin sees all organizations by default and may select organizationId.
+        Available to all authenticated roles. The transport filter applies to both shared
+        and owned carriers. Ordered by createdAt DESC, id DESC. Responses are not cacheable.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationSelection'
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: transportMode
+          in: query
+          schema: { $ref: '#/components/schemas/TransportMode' }
+      responses:
+        '200':
+          description: Accessible carriers and pagination from a consistent database snapshot.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [carriers, pagination]
+                    properties:
+                      carriers:
+                        type: array
+                        items: { $ref: '#/components/schemas/Carrier' }
+                      pagination:
+                        type: object
+                        required: [page, pageSize, total, totalPages]
+                        properties:
+                          page: { type: integer, minimum: 1 }
+                          pageSize: { type: integer, minimum: 1, maximum: 100 }
+                          total: { type: integer, minimum: 0 }
+                          totalPages: { type: integer, minimum: 0 }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /shipments/{shipmentId}/legs:
+    parameters:
+      - name: shipmentId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      operationId: createShipmentLeg
+      summary: Add a pending leg to a shipment in the current organization
+      description: >-
+        Requires super_admin, admin or dispatcher. Locations and optional carrier must be shared or owned
+        by this organization. Carrier mode must match the leg. The leg and its LEG_CREATED
+        event are saved atomically. Sequence must be positive and unique within the shipment.
+        In PLANNED or IN_PROGRESS, insertion must preserve the complete non-cancelled route's
+        endpoints, connections and known planned-time order; otherwise all writes roll back.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateShipmentLeg' }
+      responses:
+        '201':
+          description: Created leg with PENDING status and null actual times.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [leg]
+                    properties:
+                      leg: { $ref: '#/components/schemas/ShipmentLeg' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422':
+          description: Carrier mode mismatch, closed parent or invalid planned route.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    get:
+      operationId: listShipmentLegs
+      summary: List shipment legs in sequence order
+      description: >-
+        Available to all authenticated roles within the shipment's organization.
+        Missing and foreign parent shipments return the same 404. Existing shipments
+        without legs return an empty list. Responses are not cacheable.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/LegStatus' }
+        - name: transportMode
+          in: query
+          schema: { $ref: '#/components/schemas/TransportMode' }
+      responses:
+        '200':
+          description: Legs ordered by numeric sequence ascending and pagination from one snapshot.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [legs, pagination]
+                    properties:
+                      legs:
+                        type: array
+                        items: { $ref: '#/components/schemas/ShipmentLeg' }
+                      pagination:
+                        type: object
+                        required: [page, pageSize, total, totalPages]
+                        properties:
+                          page: { type: integer, minimum: 1 }
+                          pageSize: { type: integer, minimum: 1, maximum: 100 }
+                          total: { type: integer, minimum: 0 }
+                          totalPages: { type: integer, minimum: 0 }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /shipments/{id}/events:
+    get:
+      operationId: listShipmentEvents
+      summary: Get shipment event history in the current organization
+      description: Events are ordered by createdAt ASC, id ASC; responses are not cacheable.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: eventType
+          in: query
+          schema: { $ref: '#/components/schemas/ShipmentEventType' }
+        - name: shipmentLegId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: History and pagination from a consistent database snapshot.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [events, pagination]
+                    properties:
+                      events:
+                        type: array
+                        items: { $ref: '#/components/schemas/ShipmentEvent' }
+                      pagination: { $ref: '#/components/schemas/Pagination' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /legs/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getShipmentLeg
+      summary: Get leg details through its parent organization
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Leg details; response is not cacheable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LegResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    patch:
+      operationId: updateShipmentLeg
+      summary: Partially update a leg in the current organization
+      description: >-
+        Requires super_admin, admin or dispatcher. Validates the merged state, including dates and carrier
+        mode. Transitions are PENDING to READY to IN_PROGRESS to COMPLETED, with cancellation
+        from any non-terminal state. Completed or cancelled parent shipments reject changes.
+        Status and carrier events are generated by the server and saved atomically with the leg.
+        In PLANNED or IN_PROGRESS, edits must preserve route endpoints, connections and known
+        planned-time order. Cancelled legs are excluded; unknown dates do not reset known chronology.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateShipmentLeg' }
+      responses:
+        '200':
+          description: Updated leg.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LegResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/BusinessRuleViolation' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /legs/{id}/events:
+    post:
+      operationId: recordLegEvent
+      summary: Execute a leg status or carrier command and record its event
+      description: >-
+        Requires super_admin, admin or dispatcher. Uses the same validation, locking and transaction logic
+        as PATCH. Supports only LEG_STATUS_CHANGED and CARRIER_ASSIGNED. The server derives
+        actor, parent IDs, timestamp and from/to metadata. An unchanged command returns 422.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LegEventCommand' }
+      responses:
+        '201':
+          description: Recorded event; the leg was changed in the same transaction.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [event]
+                    properties:
+                      event: { $ref: '#/components/schemas/ShipmentEvent' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/BusinessRuleViolation' }
+        '500': { $ref: '#/components/responses/InternalError' }
+components:
+  parameters:
+    OrganizationSelection:
+      name: organizationId
+      in: query
+      description: Only super_admin may select an organization; omission gives a global list for that role.
+      schema: { type: string, format: uuid }
+  responses:
+    BusinessRuleViolation:
+      description: Invalid transition, incomplete shipment, invalid route, closed parent, date order or carrier mode mismatch.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    ValidationError:
+      description: Invalid JSON, resource ID or request validation failure.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unauthenticated:
+      description: Missing or invalid access token, or inactive session.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: Current role does not permit this operation.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: Resource is missing or belongs to another organization.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Conflict:
+      description: Duplicate user email globally, or shipment reference, airport IATA code or leg sequence within its scope.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    InternalError:
+      description: Internal failure; no internal details are exposed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    SessionResponse:
+      description: Authenticated; responses must not be cached.
+      headers:
+        Set-Cookie:
+          schema: { type: string }
+          description: refresh_token cookie; raw refresh values are never returned in JSON.
+        Cache-Control:
+          schema: { type: string, const: no-store }
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                type: object
+                required: [accessToken, tokenType, expiresIn, user]
+                properties:
+                  accessToken: { type: string }
+                  tokenType: { type: string, const: Bearer }
+                  expiresIn: { type: integer, const: 900 }
+                  user:
+                    $ref: '#/components/schemas/User'
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refresh_token
+  requestBodies:
+    EmptyJson:
+      required: true
+      content:
+        application/json:
+          schema: { type: object }
+          example: {}
+  schemas:
+    SignupInput:
+      type: object
+      additionalProperties: false
+      required: [organizationName, email, password, firstName, lastName]
+      properties:
+        organizationName: { type: string, minLength: 1, maxLength: 255 }
+        email: { type: string, format: email, maxLength: 254 }
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 8
+          maxLength: 128
+          description: At least one non-whitespace character; whitespace is preserved exactly.
+        firstName: { type: string, minLength: 1, maxLength: 100 }
+        lastName: { type: string, minLength: 1, maxLength: 100 }
+    SignupOrganization:
+      type: object
+      required: [id, name, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    SignupResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [accessToken, tokenType, expiresIn, user, organization]
+          properties:
+            accessToken: { type: string }
+            tokenType: { type: string, const: Bearer }
+            expiresIn: { type: integer, const: 900 }
+            user:
+              allOf:
+                - $ref: '#/components/schemas/User'
+                - type: object
+                  properties:
+                    role: { type: string, const: admin }
+            organization: { $ref: '#/components/schemas/SignupOrganization' }
+    Pagination:
+      type: object
+      required: [page, pageSize, total, totalPages]
+      properties:
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0 }
+        totalPages: { type: integer, minimum: 0 }
+    UpdateShipment:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        referenceNumber: { type: string, minLength: 1, maxLength: 100 }
+        originLocationId: { type: string, format: uuid }
+        destinationLocationId: { type: string, format: uuid }
+        description: { type: [string, 'null'], maxLength: 10000 }
+        status: { $ref: '#/components/schemas/ShipmentStatus' }
+    UpdateShipmentLeg:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        sequence: { type: integer, minimum: 1, maximum: 2147483647 }
+        transportMode: { $ref: '#/components/schemas/TransportMode' }
+        originLocationId: { type: string, format: uuid }
+        destinationLocationId: { type: string, format: uuid }
+        carrierId: { type: [string, 'null'], format: uuid }
+        plannedDepartureAt: { type: [string, 'null'], format: date-time }
+        plannedArrivalAt: { type: [string, 'null'], format: date-time }
+        actualDepartureAt: { type: [string, 'null'], format: date-time }
+        actualArrivalAt: { type: [string, 'null'], format: date-time }
+        status: { $ref: '#/components/schemas/LegStatus' }
+    LegResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [leg]
+          properties:
+            leg: { $ref: '#/components/schemas/ShipmentLeg' }
+    ShipmentEventType:
+      type: string
+      enum: [SHIPMENT_CREATED, SHIPMENT_STATUS_CHANGED, LEG_CREATED, LEG_STATUS_CHANGED, CARRIER_ASSIGNED]
+    ShipmentEvent:
+      type: object
+      required: [id, shipmentId, shipmentLegId, eventType, description, metadata, createdBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        shipmentId: { type: string, format: uuid }
+        shipmentLegId: { type: [string, 'null'], format: uuid }
+        eventType: { $ref: '#/components/schemas/ShipmentEventType' }
+        description: { type: [string, 'null'] }
+        metadata: { type: object, additionalProperties: true }
+        createdBy: { type: [string, 'null'], format: uuid }
+        createdAt: { type: string, format: date-time }
+    LegEventCommand:
+      discriminator:
+        propertyName: eventType
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [eventType, metadata]
+          properties:
+            eventType: { type: string, const: LEG_STATUS_CHANGED }
+            description: { type: [string, 'null'], minLength: 1, maxLength: 2000 }
+            metadata:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status: { $ref: '#/components/schemas/LegStatus' }
+        - type: object
+          additionalProperties: false
+          required: [eventType, metadata]
+          properties:
+            eventType: { type: string, const: CARRIER_ASSIGNED }
+            description: { type: [string, 'null'], minLength: 1, maxLength: 2000 }
+            metadata:
+              type: object
+              additionalProperties: false
+              required: [carrierId]
+              properties:
+                carrierId: { type: [string, 'null'], format: uuid }
+    LegStatus:
+      type: string
+      enum: [PENDING, READY, IN_PROGRESS, COMPLETED, CANCELLED]
+    CreateShipmentLeg:
+      type: object
+      additionalProperties: false
+      required: [sequence, transportMode, originLocationId, destinationLocationId]
+      properties:
+        sequence: { type: integer, minimum: 1, maximum: 2147483647 }
+        transportMode: { $ref: '#/components/schemas/TransportMode' }
+        originLocationId: { type: string, format: uuid }
+        destinationLocationId: { type: string, format: uuid }
+        carrierId: { type: [string, 'null'], format: uuid }
+        plannedDepartureAt: { type: [string, 'null'], format: date-time }
+        plannedArrivalAt:
+          type: [string, 'null']
+          format: date-time
+          description: Must not precede departure when both are supplied; a timezone is required.
+    ShipmentLeg:
+      type: object
+      required: [id, shipmentId, sequence, transportMode, carrierId, originLocationId, destinationLocationId, status, plannedDepartureAt, plannedArrivalAt, actualDepartureAt, actualArrivalAt, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        shipmentId: { type: string, format: uuid }
+        sequence: { type: integer, minimum: 1 }
+        transportMode: { $ref: '#/components/schemas/TransportMode' }
+        carrierId: { type: [string, 'null'], format: uuid }
+        originLocationId: { type: string, format: uuid }
+        destinationLocationId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/LegStatus' }
+        plannedDepartureAt: { type: [string, 'null'], format: date-time }
+        plannedArrivalAt: { type: [string, 'null'], format: date-time }
+        actualDepartureAt: { type: [string, 'null'], format: date-time }
+        actualArrivalAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    TransportMode:
+      type: string
+      enum: [ROAD, AIR]
+    CreateCarrier:
+      type: object
+      additionalProperties: false
+      required: [name, transportMode]
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+          description: Only super_admin may select the owner; omission uses the actor's associated organization.
+        name: { type: string, minLength: 1, maxLength: 255 }
+        transportMode: { $ref: '#/components/schemas/TransportMode' }
+    Carrier:
+      type: object
+      required: [id, organizationId, name, transportMode, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: [string, 'null'], format: uuid }
+        name: { type: string }
+        transportMode: { $ref: '#/components/schemas/TransportMode' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    LocationType:
+      type: string
+      enum: [CITY, WAREHOUSE, AIRPORT, OTHER]
+    CreateLocation:
+      type: object
+      additionalProperties: false
+      required: [name, type, countryCode, latitude, longitude]
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+          description: Only super_admin may select the owner; omission uses the actor's associated organization.
+        name: { type: string, minLength: 1, maxLength: 255 }
+        type: { $ref: '#/components/schemas/LocationType' }
+        countryCode: { type: string, pattern: '^[A-Za-z]{2}$' }
+        city: { type: [string, 'null'], minLength: 1, maxLength: 100 }
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        iataCode:
+          type: [string, 'null']
+          pattern: '^[A-Za-z]{3}$'
+          description: Non-null values are allowed only for airports.
+    Location:
+      type: object
+      required: [id, organizationId, name, type, countryCode, city, latitude, longitude, iataCode, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: [string, 'null'], format: uuid }
+        name: { type: string }
+        type: { $ref: '#/components/schemas/LocationType' }
+        countryCode: { type: string }
+        city: { type: [string, 'null'] }
+        latitude: { type: number }
+        longitude: { type: number }
+        iataCode: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ShipmentStatus:
+      type: string
+      enum: [DRAFT, PLANNED, IN_PROGRESS, COMPLETED, CANCELLED]
+    CreateShipment:
+      type: object
+      additionalProperties: false
+      required: [referenceNumber, originLocationId, destinationLocationId]
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+          description: Only super_admin may select the owner; omission uses the actor's associated organization.
+        referenceNumber: { type: string, minLength: 1, maxLength: 100 }
+        originLocationId: { type: string, format: uuid }
+        destinationLocationId: { type: string, format: uuid }
+        description: { type: [string, 'null'], maxLength: 10000 }
+    Shipment:
+      type: object
+      required: [id, organizationId, referenceNumber, originLocationId, destinationLocationId, status, description, createdBy, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        referenceNumber: { type: string }
+        originLocationId: { type: string, format: uuid }
+        destinationLocationId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/ShipmentStatus' }
+        description: { type: [string, 'null'] }
+        createdBy: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ShipmentResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [shipment]
+          properties:
+            shipment: { $ref: '#/components/schemas/Shipment' }
+    UserRole:
+      type: string
+      enum: [super_admin, admin, dispatcher, customer]
+    CreateUser:
+      type: object
+      additionalProperties: false
+      required: [email, password, firstName, lastName, role]
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+          description: Defaults to the actor's organization; company admin may specify only their own.
+        email: { type: string, format: email, maxLength: 254 }
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 8
+          maxLength: 128
+          description: At least one non-whitespace character; whitespace is preserved exactly.
+        firstName: { type: string, minLength: 1, maxLength: 100 }
+        lastName: { type: string, minLength: 1, maxLength: 100 }
+        role:
+          allOf:
+            - $ref: '#/components/schemas/UserRole'
+          description: Only super_admin may assign super_admin; company admin may assign admin, dispatcher or customer.
+    ManagedUser:
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          required: [createdAt, updatedAt]
+          properties:
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+    User:
+      type: object
+      required: [id, organizationId, email, firstName, lastName, role]
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        email: { type: string, format: email }
+        firstName: { type: string }
+        lastName: { type: string }
+        role: { $ref: '#/components/schemas/UserRole' }
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            requestId: { type: string, format: uuid }
+            details:
+              type: array
+              items:
+                type: object
+                required: [path, code]
+                properties:
+                  path:
+                    type: array
+                    items:
+                      type: [string, integer]
+                  code: { type: string }

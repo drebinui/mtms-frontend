@@ -1,0 +1,12 @@
+node_modules
+dist
+coverage
+playwright-report
+test-results
+package-lock.json
+src/api/generated/
+docs/contracts/backend-openapi.yaml
+docs/FRONTEND-PLAN.md
+docs/MTMS-FRONTEND-IMPLEMENTATION-PLAN.md
+docs/INCREMENT-0-AUDIT.md
+AGENTS.md
