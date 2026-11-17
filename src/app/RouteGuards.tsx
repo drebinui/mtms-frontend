@@ -1,7 +1,8 @@
+import { routes } from '../constants/routes';
 import { Spin } from 'antd';
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { useSession } from '../modules/auth/session';
+import { useSession } from '../hooks/useSession';
 import { safeReturnPath } from '../shared/navigation/safe-return-path';
 
 export function SessionLoading() {
@@ -21,7 +22,7 @@ export function ProtectedRoutes() {
   const returnTo = safeReturnPath(`${location.pathname}${location.search}${location.hash}`);
   return (
     <Navigate
-      to={`/login${returnTo === '/' ? '' : `?returnTo=${encodeURIComponent(returnTo)}`}`}
+      to={`${routes.login}${returnTo === routes.home ? '' : `?returnTo=${encodeURIComponent(returnTo)}`}`}
       replace
     />
   );

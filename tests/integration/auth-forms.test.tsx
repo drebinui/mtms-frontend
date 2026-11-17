@@ -4,10 +4,10 @@ import type { ReactElement } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError } from '../../src/api/errors';
-import LoginPage from '../../src/modules/auth/pages/LoginPage';
-import SignupPage from '../../src/modules/auth/pages/SignupPage';
-import i18n from '../../src/shared/i18n';
+import { ApiError } from '../../src/services/apiErrors';
+import LoginPage from '../../src/containers/auth/LoginContainer';
+import SignupPage from '../../src/containers/auth/SignupContainer';
+import i18n from '../../src/shared/i18n/index';
 
 const session = vi.hoisted(() => ({
   status: 'anonymous',
@@ -21,7 +21,7 @@ const session = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('../../src/modules/auth/session', () => ({ useSession: () => session }));
+vi.mock('../../src/hooks/useSession', () => ({ useSession: () => session }));
 
 function page(component: ReactElement) {
   return render(
@@ -140,6 +140,25 @@ describe('new-company signup form', { timeout: 15000 }, () => {
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Role')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Organization ID')).not.toBeInTheDocument();
+  });
+
+  it('selects duplicate-email feedback in the signup container and keeps entered values', async () => {
+    session.error = new ApiError('CONFLICT', 409);
+    page(<SignupPage />);
+    for (const [label, value] of [
+      ['Company name', 'New Logistics'],
+      ['First name', 'Alex'],
+      ['Last name', 'Smith'],
+      ['Email address', 'alex@example.com'],
+      ['Password', 'initial password'],
+    ]) {
+      fireEvent.change(screen.getByLabelText(label, { exact: true }), { target: { value } });
+    }
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Create workspace' }));
+    expect(
+      await screen.findByText('An account with this email address already exists.'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Email address')).toHaveValue('alex@example.com');
   });
 
   it('rejects an all-space password without calling signup', async () => {

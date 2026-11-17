@@ -5,10 +5,11 @@ import {
   type InternalAxiosRequestConfig,
 } from 'axios';
 import { describe, expect, it, vi } from 'vitest';
-import { createAuthApi } from '../../src/api/auth-api';
-import { ApiError } from '../../src/api/errors';
-import { createHttpClient } from '../../src/api/http';
-import { createPublicHttp } from '../../src/api/public-http';
+import { createAuthApi } from '../../src/services/authService';
+import { ApiError } from '../../src/services/apiErrors';
+import { createHttpClient } from '../../src/services/apiService';
+
+import { createPublicHttp } from '../../src/services/apiService';
 
 function response(
   config: InternalAxiosRequestConfig,

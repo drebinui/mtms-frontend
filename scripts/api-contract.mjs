@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import openapiTS, { astToString } from '../tools/dev-tools/openapi.mjs';
 
 export const contractUrl = new URL('../docs/contracts/backend-openapi.yaml', import.meta.url);
-export const generatedUrl = new URL('../src/api/generated/schema.d.ts', import.meta.url);
+export const generatedUrl = new URL('../src/interfaces/generated/schema.d.ts', import.meta.url);
 export async function generateContract() {
   const contract = await readFile(contractUrl);
   const manifest = JSON.parse(

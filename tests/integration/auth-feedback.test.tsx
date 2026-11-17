@@ -1,14 +1,14 @@
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { I18nextProvider } from 'react-i18next';
-import { ApiError } from '../../src/api/errors';
-import i18n from '../../src/shared/i18n';
+import { ApiError } from '../../src/services/apiErrors';
+import i18n from '../../src/shared/i18n/index';
 import { ApiFeedback } from '../../src/shared/ui/ApiFeedback';
 
-function feedback(error: ApiError | null, context?: 'login' | 'signup') {
+function feedback(error: ApiError | null, messageKey?: string) {
   return render(
     <I18nextProvider i18n={i18n}>
-      <ApiFeedback error={error} context={context} />
+      <ApiFeedback error={error} messageKey={messageKey} />
     </I18nextProvider>,
   );
 }
@@ -25,7 +25,10 @@ describe('actionable authentication feedback', () => {
 
   it('describes a login 401 as invalid credentials without exposing server internals', () => {
     const reference = '11111111-1111-4111-8111-111111111111';
-    feedback(new ApiError('UNAUTHENTICATED', 401, { requestId: reference }), 'login');
+    feedback(
+      new ApiError('UNAUTHENTICATED', 401, { requestId: reference }),
+      'auth:login.invalidCredentials',
+    );
     expect(screen.getByRole('alert')).toHaveTextContent(
       'The email address or password is incorrect.',
     );
@@ -34,20 +37,20 @@ describe('actionable authentication feedback', () => {
   });
 
   it('distinguishes duplicate company-signup email from generic conflicts', () => {
-    feedback(new ApiError('CONFLICT', 409), 'signup');
+    feedback(new ApiError('CONFLICT', 409), 'auth:signup.duplicateEmail');
     expect(screen.getByRole('alert')).toHaveTextContent(
       'An account with this email address already exists.',
     );
   });
 
   it('preserves rate-limit retry guidance', () => {
-    feedback(new ApiError('TOO_MANY_REQUESTS', 429, { retryAfterSeconds: 37 }), 'login');
+    feedback(new ApiError('TOO_MANY_REQUESTS', 429, { retryAfterSeconds: 37 }));
     expect(screen.getByRole('alert')).toHaveTextContent('Too many attempts.');
     expect(screen.getByRole('alert')).toHaveTextContent('Please try again in 37 seconds.');
   });
 
   it('does not misreport a transport outage as incorrect credentials', () => {
-    feedback(new ApiError('NETWORK_ERROR'), 'login');
+    feedback(new ApiError('NETWORK_ERROR'));
     expect(screen.getByRole('alert')).toHaveTextContent('We couldn’t reach the server.');
     expect(screen.getByRole('alert')).not.toHaveTextContent('password is incorrect');
   });
@@ -61,7 +64,7 @@ describe('actionable authentication feedback', () => {
   });
 
   it('updates an already visible error when the language changes', async () => {
-    feedback(new ApiError('UNAUTHENTICATED', 401), 'login');
+    feedback(new ApiError('UNAUTHENTICATED', 401), 'auth:login.invalidCredentials');
     await act(async () => {
       await i18n.changeLanguage('ru');
     });

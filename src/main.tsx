@@ -1,16 +1,15 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
-import { QueryClient } from '@tanstack/react-query';
+import { createQueryClient } from './queries/queryClient';
 import { AppProviders } from './app/providers';
 import { createAppRouter } from './app/router';
-import { createAuthApi } from './api/auth-api';
-import { createPublicHttp } from './api/public-http';
-import { SessionManager, BrowserCoordinator } from './modules/auth/session';
+import { createAuthApi } from './services/authService';
+import { createPublicHttp } from './services/apiService';
+import { SessionManager } from './services/sessionService';
+import { BrowserCoordinator } from './services/sessionCoordinator';
 
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: false, staleTime: 30000 }, mutations: { retry: false } },
-});
+const queryClient = createQueryClient();
 const manager = new SessionManager({
   api: createAuthApi(createPublicHttp()),
   coordinator: new BrowserCoordinator(),

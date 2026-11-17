@@ -57,9 +57,36 @@ Verify compatibility before introducing browser APIs or dependencies that may re
 
 ## Architecture
 
-Organize the application by business modules.
+Target architecture: organize by responsibility using `app`, `containers`,
+`components`, `services`, `queries`, `hooks`, `interfaces`, `constants`, `utils`,
+`realtime`, and `shared`. Use domain grouping inside these areas when useful.
 
-Separate API transport logic, server state, UI components, authentication, and real-time communication.
+The agreed principles and proposed migration checklist are in
+[`docs/ARCHITECTURE-REFACTOR-PLAN.md`](docs/ARCHITECTURE-REFACTOR-PLAN.md).
+The migration was approved on 2026-11-17. The source now follows this structure;
+see the refactor report for validation and remaining limitations.
+
+- Containers orchestrate screens, session/query hooks, navigation and business actions.
+- Components present application data through props and callbacks. Local UI state,
+  translation, focus and disclosure behavior are allowed; API calls and business
+  workflows stay outside presentation.
+- Services contain API transport, endpoint groups and React-independent business logic.
+  Use separate `.ts` files per service responsibility/domain.
+- Queries own QueryClient configuration, query keys, server-state hooks and invalidation.
+  Keep session credentials outside query state.
+- Hooks contain other custom React logic when extraction is useful.
+- Interfaces contain shared types and generated contracts; component-local props stay
+  next to their component.
+- Centralize named constants as far as practical without moving computed values,
+  translation resources, theme tokens or every incidental literal.
+- Shared retains dates, i18n, navigation, permissions, theme and universal UI controls.
+  Application-specific presentation belongs in components; shared UI does not access
+  session or query state.
+- Utils contains small general functions without side effects or a more specific owner.
+- App contains routing, providers and application initialization.
+
+Separate transport, server state, presentation, authentication and realtime. Avoid
+unnecessary wrappers, empty future modules, giant containers and excessive file splitting.
 
 Use TanStack Query for server state.
 
@@ -95,6 +122,7 @@ Follow these documents:
 
 1. `docs/FRONTEND-PLAN.md`
 2. `docs/MTMS-FRONTEND-IMPLEMENTATION-PLAN.md`
+3. `docs/ARCHITECTURE-REFACTOR-PLAN.md` (approved architecture and migration checklist)
 
 Implement one increment at a time.
 

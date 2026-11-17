@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loginSchema, signupSchema } from '../../src/modules/auth/schemas';
+import { loginSchema, signupSchema } from '../../src/services/authSchemas';
 
 const companySignup = {
   organizationName: '  Freight Company  ',

@@ -1,0 +1,9 @@
+export const API_BASE_URL = '/api/v1';
+export const API_TIMEOUT_MS = 20_000;
+export const authEndpoints = {
+  login: '/auth/login',
+  signup: '/auth/signup',
+  refresh: '/auth/refresh',
+  logout: '/auth/logout',
+  me: '/users/me',
+} as const;

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError } from '../../src/api/errors';
-import type { LoginInput, SessionData, User } from '../../src/api/types';
-import type { Coordinator, Metadata } from '../../src/modules/auth/session/coordinator';
-import { SessionManager } from '../../src/modules/auth/session/manager';
-import type { AuthApi } from '../../src/modules/auth/session/types';
+import { ApiError } from '../../src/services/apiErrors';
+import type { LoginInput, SessionData, User } from '../../src/interfaces/api';
+import type { Coordinator, Metadata } from '../../src/interfaces/session';
+import { SessionManager } from '../../src/services/sessionService';
+import type { AuthApi } from '../../src/interfaces/session';
 
 const firstUser: User = {
   id: '11111111-1111-4111-8111-111111111111',

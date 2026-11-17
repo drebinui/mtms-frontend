@@ -1,13 +1,6 @@
 import { createContext, useContext } from 'react';
 
-export const timeZoneOptions = [
-  { value: 'UTC', label: 'UTC' },
-  { value: 'Europe/Chisinau', label: 'chisinau' },
-  { value: 'Europe/Berlin', label: 'berlin' },
-  { value: 'Europe/Madrid', label: 'madrid' },
-  { value: 'America/New_York', label: 'newYork' },
-] as const;
-export const timeZonePreferenceKey = 'mtms.timeZone';
+import { timeZoneOptions, timeZonePreferenceKey } from '../../constants/preferences';
 export function initialZone(): string {
   try {
     const stored = localStorage.getItem(timeZonePreferenceKey);

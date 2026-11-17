@@ -1,20 +1,13 @@
 import { createInstance } from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import en from './locales/en';
-import de from './locales/de';
-import es from './locales/es';
-import ru from './locales/ru';
+import en from './locales/en/index';
+import de from './locales/de/index';
+import es from './locales/es/index';
+import ru from './locales/ru/index';
 
-export const supportedLanguages = ['en', 'de', 'es', 'ru'] as const;
-export type Language = (typeof supportedLanguages)[number];
-export const languageNames: Record<Language, string> = {
-  en: 'English',
-  de: 'Deutsch',
-  es: 'Español',
-  ru: 'Русский',
-};
+import { supportedLanguages, languageStorageKey } from '../../constants/preferences';
+import type { Language } from '../../interfaces/preferences';
 export const resources = { en, de, es, ru };
-export const languageStorageKey = 'mtms.language';
 
 function initialLanguage(): Language {
   try {

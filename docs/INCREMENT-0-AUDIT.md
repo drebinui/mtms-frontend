@@ -3,6 +3,12 @@
 Date: 2026-11-16. Status: Increment 0 deliverable; architecture and visual proposals
 are ready for review. This document does not authorize or implement Increment 1.
 
+Architecture note (2026-11-17): directory layouts and paths below describe the original
+proposal/delivery. The approved replacement architecture is documented in
+[ARCHITECTURE-REFACTOR-PLAN.md](ARCHITECTURE-REFACTOR-PLAN.md). The migration was approved on 2026-11-17 and implemented; see
+[the refactor report](ARCHITECTURE-REFACTOR-REPORT.md). Historical verification results
+below describe the original delivery.
+
 ## 1. Scope, evidence and outcome
 
 Reviewed the frontend `AGENTS.md`, `README.md`, `FRONTEND-PLAN.md` and

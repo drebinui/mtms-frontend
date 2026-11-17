@@ -1,5 +1,6 @@
+import { timeZoneOptions, timeZonePreferenceKey } from '../../constants/preferences';
 import { useMemo, useState, type ReactNode } from 'react';
-import { initialZone, timeZoneOptions, timeZonePreferenceKey, TimeZoneContext } from './time-zone';
+import { initialZone, TimeZoneContext } from './time-zone';
 
 export function TimeZoneProvider({ children }: { children: ReactNode }) {
   const [timeZone, setZone] = useState(initialZone);

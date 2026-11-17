@@ -20,28 +20,34 @@ Do not invent: organization management API, location/carrier details/update/dele
 
 ## 3. Architecture and engineering rules
 
-Proposed layout:
+Target layout revised 2026-11-17 according to the user's agreed directory principles.
+The [architecture refactor](ARCHITECTURE-REFACTOR-PLAN.md) was approved on 2026-11-17
+and implemented. This supersedes the original module-based layout.
 
 ```text
 src/
-  app/                 # router, providers, layout, bootstrap
-  api/                 # Axios transport, generated DTOs, errors
-  modules/
-    auth/
-    shipments/
-    shipment-legs/
-    locations/
-    carriers/
-    users/
-  realtime/            # Socket.IO lifecycle and query invalidation
+  app/                 # router, providers, initialization
+  containers/          # screen/layout orchestration and business actions
+  components/          # application-specific presentation through props
+  services/            # API transport, endpoint groups, session and business logic
+  queries/             # QueryClient, keys, query/mutation hooks, invalidation
+  hooks/               # other custom React hooks
+  interfaces/          # shared types and generated OpenAPI contract
+  constants/           # named configuration, paths, limits and timings
+  utils/               # small general helpers without a more specific owner
+  realtime/            # socket lifecycle, when its increment is approved
   shared/
-    ui/
-    permissions/
+    ui/                # universal presentation controls
     dates/
-    i18n/locales/{en,de,es,ru}/
+    navigation/
+    permissions/
+    i18n/
     theme/
 tests/{unit,integration,e2e}/
 ```
+
+Follow the refactor document for component/service boundaries, authentication's
+session-service path, constants, migration destinations and acceptance checks.
 
 Use URL state for pagination and filters; TanStack Query for server state; local React state for dialog state and unsaved drafts. No extra global state or form library unless justified. Generate DTOs from a pinned backend `openapi.yaml` version; run contract drift checks in CI. Never import backend services/Knex types into the browser.
 
@@ -77,6 +83,15 @@ Done when every MVP screen action maps to an existing API or explicitly marked b
 Tasks: initialize repository, lint/format/typecheck, Vite, React Router, Ant Design theme, i18n (all four languages), error/not-found/forbidden views, responsive shell; Axios client and typed DTOs; login, company signup, refresh restore, logout, `/users/me`, role-aware navigation and protected routes; across-tab refresh coordination and socket-compatible session manager.
 
 Done when login/signup/reload/logout work with real backend, simultaneous tabs and requests do not revoke token family, all visible shell/auth strings translate, and unit/component/browser auth tests pass.
+
+### Maintenance step — Architecture refactor (approved 2026-11-17)
+
+Before adding more business screens, review
+[`ARCHITECTURE-REFACTOR-PLAN.md`](ARCHITECTURE-REFACTOR-PLAN.md). Approved scope: migrate
+Increment 1 to the agreed responsibility-based layout, separate containers from
+presentation, centralize shared constants, and preserve existing auth behavior and
+contract. Keep the session algorithm and dependency versions unchanged. See `ARCHITECTURE-REFACTOR-REPORT.md` for verification. Completion does not
+authorize Increment 2.
 
 ### Increment 2 — Reference catalogs
 

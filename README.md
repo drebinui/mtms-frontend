@@ -4,6 +4,12 @@ Increment 1: the application shell and browser authentication for the existing M
 backend. The operational shipment, catalog, leg and administration screens belong to
 later increments and are not exposed as unfinished navigation items.
 
+## Architecture
+
+The source separates containers, presentation, services and server state. See the
+[architecture checklist](docs/ARCHITECTURE-REFACTOR-PLAN.md) and
+[refactor report](docs/ARCHITECTURE-REFACTOR-REPORT.md) for boundaries and verification.
+
 ## Requirements and installation
 
 Use Node.js 24.15+ within the 24.x line and npm 11. Docker and the adjacent
@@ -79,7 +85,7 @@ is reported as unconfirmed rather than successful server revocation.
 ## API contract
 
 The reviewed OpenAPI 3.1 snapshot and backend commit/SHA-256 provenance are in
-`docs/contracts/`. `src/api/generated/schema.d.ts` is generated, not hand-maintained.
+`docs/contracts/`. `src/interfaces/generated/schema.d.ts` is generated, not hand-maintained.
 
 ```bash
 npm run api:generate
@@ -174,10 +180,19 @@ and [the macOS 14 protocol issue](https://github.com/microsoft/playwright/issues
 
 ## Structure and scope
 
-`src/app` composes the router/providers/layouts; `src/modules/auth` owns session/forms;
-`src/api` owns HTTP/generated contracts; `src/shared` owns translations, dates, theme,
-permissions and shared controls. TanStack Query owns server state. Local component state
-owns forms/dialogs; future collection filters belong in URLs.
+`src/app` composes routing, providers and initialization. Containers orchestrate
+screens; components render application views through props. Services own transport,
+endpoint operations and session coordination. Queries own QueryClient configuration
+and keys; hooks contain other React logic. Interfaces hold shared/generated types;
+constants hold named paths, limits, timings and preferences. Shared retains dates,
+localization, navigation, permissions, theme and universal UI. Utils contains general
+helpers; realtime will be introduced in its separately approved increment.
+
+Presentation does not access session/query state or call services. Shared controls
+receive values and callbacks from preference containers. Services remain independent
+of React and QueryClient; lint checks enforce those import boundaries. The tested
+`createHttpClient(session)` factory is available for future business services; current
+auth uses public transport with explicit Bearer authorization for `/users/me`.
 
 See [Increment 1 report](docs/INCREMENT-1-REPORT.md),
 [Increment 0 blueprint](docs/INCREMENT-0-AUDIT.md),

@@ -1,29 +1,32 @@
+import { routes } from '../constants/routes';
 import { createBrowserRouter } from 'react-router';
 import { ProtectedRoutes, PublicRoutes, SessionLoading } from './RouteGuards';
-import { StatusPage } from './pages/StatusPage';
+import { StatusContainer } from '../containers/status/StatusContainer';
 
 export function createAppRouter() {
   return createBrowserRouter([
     {
       HydrateFallback: SessionLoading,
-      errorElement: <StatusPage kind="error" />,
+      errorElement: <StatusContainer kind="error" />,
       children: [
         {
           element: <PublicRoutes />,
           children: [
             {
-              lazy: async () => ({ Component: (await import('./layouts/AuthLayout')).default }),
+              lazy: async () => ({
+                Component: (await import('../containers/layout/AuthLayoutContainer')).default,
+              }),
               children: [
                 {
-                  path: '/login',
+                  path: routes.login,
                   lazy: async () => ({
-                    Component: (await import('../modules/auth/pages/LoginPage')).default,
+                    Component: (await import('../containers/auth/LoginContainer')).default,
                   }),
                 },
                 {
-                  path: '/signup',
+                  path: routes.signup,
                   lazy: async () => ({
-                    Component: (await import('../modules/auth/pages/SignupPage')).default,
+                    Component: (await import('../containers/auth/SignupContainer')).default,
                   }),
                 },
               ],
@@ -34,20 +37,28 @@ export function createAppRouter() {
           element: <ProtectedRoutes />,
           children: [
             {
-              lazy: async () => ({ Component: (await import('./layouts/AppLayout')).default }),
+              lazy: async () => ({
+                Component: (await import('../containers/layout/AppLayoutContainer')).default,
+              }),
               children: [
                 {
-                  path: '/',
+                  path: routes.home,
                   lazy: async () => ({
-                    Component: (await import('./pages/WorkspacePage')).default,
+                    Component: (await import('../containers/workspace/WorkspaceContainer')).default,
                   }),
                 },
               ],
             },
-            { path: '/forbidden', element: <StatusPage kind="forbidden" /> },
+            {
+              path: routes.forbidden,
+              element: <StatusContainer kind="forbidden" />,
+            },
           ],
         },
-        { path: '*', element: <StatusPage kind="notFound" /> },
+        {
+          path: '*',
+          element: <StatusContainer kind="notFound" />,
+        },
       ],
     },
   ]);

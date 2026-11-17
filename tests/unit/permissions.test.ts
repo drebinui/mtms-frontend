@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capabilitiesFor, hasRole } from '../../src/shared/permissions';
+import { capabilitiesFor, hasRole } from '../../src/shared/permissions/index';
 
 type User = NonNullable<Parameters<typeof capabilitiesFor>[0]>;
 const user = (role: User['role']): User => ({

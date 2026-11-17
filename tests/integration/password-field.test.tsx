@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nextProvider } from 'react-i18next';
-import i18n from '../../src/shared/i18n';
+import i18n from '../../src/shared/i18n/index';
 import { PasswordField } from '../../src/shared/ui/PasswordField';
 
 beforeEach(async () => {

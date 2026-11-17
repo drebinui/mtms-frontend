@@ -1,4 +1,4 @@
-import type { User } from '../../api/types';
+import type { User } from '../../interfaces/api';
 
 export function hasRole(user: User | null, roles: readonly User['role'][]): boolean {
   return user !== null && roles.includes(user.role);

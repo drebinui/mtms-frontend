@@ -4,7 +4,7 @@ coverage
 playwright-report
 test-results
 package-lock.json
-src/api/generated/
+src/interfaces/generated/
 docs/contracts/backend-openapi.yaml
 docs/FRONTEND-PLAN.md
 docs/MTMS-FRONTEND-IMPLEMENTATION-PLAN.md

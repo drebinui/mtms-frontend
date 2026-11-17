@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import en from '../../src/shared/i18n/locales/en';
-import de from '../../src/shared/i18n/locales/de';
-import es from '../../src/shared/i18n/locales/es';
-import ru from '../../src/shared/i18n/locales/ru';
+import en from '../../src/shared/i18n/locales/en/index';
+import de from '../../src/shared/i18n/locales/de/index';
+import es from '../../src/shared/i18n/locales/es/index';
+import ru from '../../src/shared/i18n/locales/ru/index';
 import { fixtureAccounts, fixtureOrganizations, fixturePassword } from './fixtures';
 
 const signupEmail = 'new-company@frontend-e2e.test';

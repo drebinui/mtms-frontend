@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Metadata } from '../../src/modules/auth/session/coordinator';
-import { BrowserCoordinator } from '../../src/modules/auth/session/coordinator';
+import type { Metadata } from '../../src/interfaces/session';
+import { BrowserCoordinator } from '../../src/services/sessionCoordinator';
 
 class TestChannel extends EventTarget {
   static instances: TestChannel[] = [];

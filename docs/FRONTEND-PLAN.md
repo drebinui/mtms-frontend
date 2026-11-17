@@ -156,33 +156,42 @@ Ant Design is a proposed enterprise UI foundation, subject to visual approval; s
 form-state or global-state library until a concrete need appears. Use component state
 for dialogs and drafts, URL state for list filters, and a small session provider.
 
-### Suggested structure
+### Target structure (revised 2026-11-17)
+
+The user agreed to responsibility-based directory principles. Source migration is
+approved on 2026-11-17; see the [refactor checklist](ARCHITECTURE-REFACTOR-PLAN.md).
+That document defines exact boundaries, file destinations and verification steps;
+the Increment 1 source now follows this layout.
 
 ```text
 src/
-  app/                 # Providers, router, layout, startup
-  api/                 # HTTP client, generated types, error mapping
-  modules/
-    auth/              # Session coordinator, login, signup
-    shipments/         # Lists, detail, creation, status actions
-    shipment-legs/     # Route editor, leg forms, commands
-    carriers/
-    locations/
-    users/
-  realtime/            # Socket lifecycle and query invalidation
+  app/                 # router, providers, initialization
+  containers/          # screen/layout orchestration and business actions
+  components/          # application-specific presentation through props
+  services/            # API transport, endpoint groups, session and business logic
+  queries/             # QueryClient, keys, query/mutation hooks, invalidation
+  hooks/               # other custom React hooks
+  interfaces/          # shared types and generated OpenAPI contract
+  constants/           # named configuration, paths, limits and timings
+  utils/               # small general helpers without a more specific owner
+  realtime/            # socket lifecycle, when its increment is approved
   shared/
-    ui/                # Common table/form/status/empty-state wrappers
-    dates/             # Parsing, display zone, UTC serialization
+    ui/                # universal presentation controls
+    dates/
+    navigation/
     permissions/
     i18n/
-tests/
-  unit/
-  integration/
-  e2e/
+    theme/
+tests/{unit,integration,e2e}/
 ```
 
-Components call module queries/mutations; the API layer owns transport details. Generate
-types from a backend contract pinned to a commit/release and verify regeneration in CI.
+Containers call query/mutation hooks; domain services own endpoint operations and the
+API service owns transport. Authentication retains its coordinated session-service
+path. Components receive data and callbacks; UI state and translation are allowed.
+Keep shared types in interfaces, local props beside components, and centralize named
+constants where practical. Shared UI is universal; business-specific views belong in
+components. Keep services grouped in descriptive `.ts` files and avoid unnecessary
+fragmentation. Generate types from a pinned backend contract and verify regeneration.
 Generated types do not implement runtime validation or authorization. Do not import
 Knex records or backend service files into browser bundles. See the
 [OpenAPI TypeScript documentation](https://openapi-ts.dev/introduction).

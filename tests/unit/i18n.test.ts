@@ -1,6 +1,7 @@
 import { createInstance } from 'i18next';
 import { describe, expect, it } from 'vitest';
-import i18n, { resources, supportedLanguages } from '../../src/shared/i18n';
+import i18n, { resources } from '../../src/shared/i18n/index';
+import { supportedLanguages } from '../../src/constants/preferences';
 
 function leafEntries(value: unknown, prefix = ''): Array<[string, string]> {
   if (typeof value === 'string') return [[prefix, value]];

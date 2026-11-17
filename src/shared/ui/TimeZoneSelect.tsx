@@ -1,9 +1,14 @@
 import { Select } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { timeZoneOptions, useTimeZone } from '../dates/time-zone';
-export function TimeZoneSelect() {
+import { timeZoneOptions } from '../../constants/preferences';
+export function TimeZoneSelect({
+  timeZone,
+  setTimeZone,
+}: {
+  timeZone: string;
+  setTimeZone: (zone: string) => void;
+}) {
   const { t } = useTranslation();
-  const { timeZone, setTimeZone } = useTimeZone();
   return (
     <div className="preference-control">
       <label htmlFor="workspace-time-zone">{t('timeZone')}</label>

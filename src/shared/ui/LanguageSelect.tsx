@@ -1,15 +1,19 @@
 import { Select } from 'antd';
 import { GlobalOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
-import { languageNames, supportedLanguages } from '../i18n';
+import { languageNames, supportedLanguages } from '../../constants/preferences';
 export function LanguageSelect({
   id = 'workspace-language',
   compact = false,
+  value,
+  onChange,
 }: {
   id?: string;
   compact?: boolean;
+  value: string;
+  onChange: (value: string) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   return (
     <div className={`preference-control${compact ? ' compact' : ''}`}>
       <label className={compact ? 'visually-hidden' : ''} htmlFor={id}>
@@ -18,11 +22,9 @@ export function LanguageSelect({
       <Select
         id={id}
         aria-label={t('language')}
-        value={i18n.resolvedLanguage ?? 'en'}
+        value={value}
         suffixIcon={<GlobalOutlined aria-hidden="true" />}
-        onChange={(value: string) => {
-          void i18n.changeLanguage(value);
-        }}
+        onChange={onChange}
         options={supportedLanguages.map((value) => ({ value, label: languageNames[value] }))}
       />
     </div>

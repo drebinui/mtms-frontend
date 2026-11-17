@@ -1,25 +1,19 @@
 import { ExclamationCircleFilled } from '@ant-design/icons';
 import { Alert, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
-import type { ApiError } from '../../api/errors';
+import type { ApiErrorInfo } from '../../interfaces/api';
 
 export function ApiFeedback({
   error,
-  context,
+  messageKey,
 }: {
-  error: ApiError | null | undefined;
-  context?: 'login' | 'signup';
+  error: ApiErrorInfo | null | undefined;
+  messageKey?: string;
 }) {
   const { t } = useTranslation();
   if (!error) return null;
-  const override =
-    context === 'login' && error.status === 401
-      ? 'auth:login.invalidCredentials'
-      : context === 'signup' && error.status === 409
-        ? 'auth:signup.duplicateEmail'
-        : null;
   const key = `errors.${error.code}`;
-  const message = override ? t(override) : t(key, { defaultValue: t('errors.UNKNOWN') });
+  const message = messageKey ? t(messageKey) : t(key, { defaultValue: t('errors.UNKNOWN') });
   return (
     <div className="api-feedback">
       <Alert

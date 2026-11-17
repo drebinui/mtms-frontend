@@ -4,6 +4,12 @@ Date: 2026-11-16. Scope: Increment 1 only. Local implementation is complete; the
 verification table below distinguishes executed checks from outstanding environment
 acceptance. Increment 2 and deployment have not been started.
 
+Architecture note (2026-11-17): directory layouts and paths below describe the original
+proposal/delivery. The approved replacement architecture is documented in
+[ARCHITECTURE-REFACTOR-PLAN.md](ARCHITECTURE-REFACTOR-PLAN.md). The migration was approved on 2026-11-17 and implemented; see
+[the refactor report](ARCHITECTURE-REFACTOR-REPORT.md). Historical verification results
+below describe the original delivery.
+
 ## Delivered changes
 
 - Initialized a strict React/TypeScript/Vite application with exact dependency pins,
