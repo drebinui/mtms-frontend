@@ -8,3 +8,7 @@ export const authEndpoints = {
   me: '/users/me',
 } as const;
 export const catalogEndpoints = { locations: '/locations', carriers: '/carriers' } as const;
+export const shipmentEndpoints = {
+  list: '/shipments',
+  detail: (id: string) => `/shipments/${encodeURIComponent(id)}`,
+} as const;

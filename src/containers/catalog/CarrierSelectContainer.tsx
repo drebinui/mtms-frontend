@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSession } from '../../hooks/useSession';
 import { useCarriers } from '../../queries/catalogQueries';
-import { catalogPagination } from '../../constants/catalog';
+import { paginationDefaults } from '../../constants/pagination';
 import type { Carrier, TransportMode } from '../../interfaces/api';
 import {
   ReferenceSelect,
@@ -33,13 +33,18 @@ export function CarrierSelectContainer({
       ? null
       : {
           page,
-          pageSize: catalogPagination.pageSize,
+          pageSize: paginationDefaults.pageSize,
           transportMode,
           ...(global ? { organizationId: scope } : {}),
         },
   );
   const records = query.data?.carriers ?? [];
-  const candidate = selected ?? (chosen.signature === signature ? chosen.record : undefined);
+  const candidate =
+    selected?.id === props.value
+      ? selected
+      : chosen.signature === signature
+        ? chosen.record
+        : undefined;
   const validSelected =
     candidate &&
     (candidate.organizationId === null || candidate.organizationId === scope) &&

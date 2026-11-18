@@ -1,0 +1,52 @@
+export default {
+  title: 'Sendungen',
+  eyebrow: 'TRANSPORTABWICKLUNG',
+  listDescription: 'Sendungsentwürfe verwalten und Transportdetails einsehen.',
+  create: 'Sendung anlegen',
+  createDraft: 'Entwurf anlegen',
+  detailTitle: 'Sendungsdetails',
+  referenceNumber: 'Referenznummer',
+  referenceExact: 'Referenznummer (exakte Übereinstimmung)',
+  status: 'Status',
+  origin: 'Startstandort',
+  destination: 'Zielstandort',
+  description: 'Beschreibung',
+  createdAt: 'Erstellt',
+  updatedAt: 'Aktualisiert',
+  createdBy: 'Erstellt von (Benutzer-ID)',
+  shipmentId: 'Sendungs-ID',
+  statuses: {
+    DRAFT: 'Entwurf',
+    PLANNED: 'Geplant',
+    IN_PROGRESS: 'In Bearbeitung',
+    COMPLETED: 'Abgeschlossen',
+    CANCELLED: 'Storniert',
+  },
+  empty: 'Keine passenden Sendungen.',
+  readOnly: 'Sie können Sendungen Ihrer Organisation ansehen. Ihre Rolle erlaubt keine Änderungen.',
+  draftHelp:
+    'Erstellen Sie einen Entwurf mit Standorten, die der Eigentümerorganisation zur Verfügung stehen. Die Angaben können später bearbeitet werden.',
+  editHelp:
+    'Nur geänderte Angaben werden gespeichert. Änderungen der Endpunkte müssen eine geplante Route erhalten; der Server prüft diese Regeln.',
+  edit: 'Angaben bearbeiten',
+  save: 'Änderungen speichern',
+  saved: 'Sendung aktualisiert.',
+  created: 'Sendungsentwurf angelegt.',
+  backToList: 'Zurück zu den Sendungen',
+  loading: 'Sendung wird geladen…',
+  unavailable: 'Sendung nicht verfügbar',
+  unavailableDescription: 'Diese Sendung existiert nicht oder ist für Ihr Konto nicht verfügbar.',
+  noDescription: 'Keine Beschreibung vorhanden.',
+  displayZone: 'Zeitangaben in {{zone}}.',
+  referenceConflict:
+    'Diese Referenznummer wird bereits von einer Sendung der Eigentümerorganisation verwendet.',
+  routeRejected:
+    'Der Server hat die Änderung abgelehnt. Prüfen Sie die Regeln für Sendung und Route.',
+  noChanges: 'Es gibt keine Änderungen zu speichern.',
+  remoteChanged:
+    'Neuere Sendungsdaten sind verfügbar. Ihre Eingaben bleiben erhalten. Öffnen Sie den Editor erneut, um die neuen Daten zu verwenden, oder speichern Sie nur Ihre geänderten Felder. Gleichzeitige Änderungen derselben Felder können überschrieben werden.',
+  referenceHelp:
+    'Standortnamen stammen aus verfügbaren Katalogdaten. Nicht aufgelöste Standorte werden mit ihrer ID angezeigt.',
+  unresolvedLocation: 'Der Standortname ist in den geladenen Katalogdaten nicht verfügbar.',
+  browseLocations: 'Standorte ansehen',
+} as const;

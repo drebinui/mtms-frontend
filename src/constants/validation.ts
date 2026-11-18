@@ -17,4 +17,5 @@ export const validationMessages = [
   'iataAirport',
   'latitude',
   'longitude',
+  'locationId',
 ] as const;

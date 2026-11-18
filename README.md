@@ -1,8 +1,8 @@
 # MTMS Frontend
 
-Increments 1–2: the application shell, browser authentication, and location/carrier
-catalogs for the existing MTMS backend. Shipment, leg and administration screens
-belong to later increments and are not exposed as unfinished navigation items.
+Increments 1–3: the application shell, browser authentication, location/carrier
+catalogs, and shipment drafts/details for the existing MTMS backend. Leg planning,
+lifecycle actions, realtime and administration belong to later increments.
 
 ## Architecture
 
@@ -63,9 +63,16 @@ The source tree contains no configured database URLs, real accounts or API secre
 - `/locations` and `/carriers` have server pagination, supported URL filters, private
   creation forms, shared/organization visibility and read-only customer access.
   TanStack Query caches these lists in memory and invalidates affected lists after creation.
-- Reusable paginated location/carrier selectors are ready for shipment and leg forms,
+- Reusable paginated location/carrier selectors support shipment and future leg forms,
   including records beyond the first hundred and explicit fallback for unresolved IDs.
   Global administrators select a known organization ID; no organization directory API exists.
+- `/shipments` has server pagination and exact reference/status URL filters.
+  Staff can create drafts at `/shipments/new` and edit permitted metadata at
+  `/shipments/:id`; customers have read-only lists/details. Metadata PATCH sends only
+  changed fields and uses `null` to clear descriptions. Status transitions are deferred.
+- Shipment forms preserve unsaved input on refetch and report detected remote changes.
+  Location names use bounded catalog data and authorized cached pages, with an ID
+  fallback when unresolved. Dates use the selected display time zone.
 - `/users/me` runs after startup session restoration and when a hidden tab becomes
   visible. Ordinary window focus and HTTP 403 do not trigger identity requests.
 - No shipment Socket.IO connection yet. The session token/generation interfaces are
@@ -121,7 +128,8 @@ npm audit --prefix tools/dev-tools
 
 Vitest/Testing Library cover forms, translation parity, permissions, error handling,
 redirects, protected HTTP replay, session races, browser coordination failure modes,
-catalog forms, URL pagination/filters, cache clearing and paginated reference selection.
+catalog/shipment forms, URL pagination/filters, cache clearing, minimal metadata
+patches, concurrent refetch/drafts and paginated reference selection.
 TypeScript checks the application, tests and Node configuration separately.
 
 For production-preview browser tests:
@@ -141,9 +149,11 @@ source/dependencies are loaded read-only through its installed `tsx`; set
 no backend build is written, and no configured LOCAL/DEV/PROD database is used.
 
 The harness creates only its own uniquely named/labelled loopback-only container,
-applies the existing auth and reference migrations there, and removes that container on shutdown.
+applies the existing auth, reference and shipment migrations there, and removes that container on shutdown.
 Fixtures are synthetic identities for four roles, two organizations and more than
-100 records per reference catalog, plus shared and foreign-organization records. Docker access
+100 records per reference catalog, shared and foreign-organization records, and
+shipment drafts/a completed shipment. The completed shipment's leg fixture exercises
+backend metadata/route validation; no frontend leg workflow is included. Docker access
 and free loopback ports 3010/4173 are required. Browser binaries are installed under
 this project's ignored `node_modules`; no global browser installation is needed.
 Auth traces/videos/automatic screenshots are disabled to avoid credential capture;
@@ -201,16 +211,17 @@ helpers; realtime will be introduced in its separately approved increment.
 Presentation does not access session/query state or call services. Shared controls
 receive values and callbacks from preference containers. Services remain independent
 of React and QueryClient; lint checks enforce those import boundaries. The
-`createHttpClient(session)` factory supplies authenticated transport to the location
-and carrier services. Services are constructed in `main.tsx` and injected through an
+`createHttpClient(session)` factory supplies authenticated transport to the location,
+carrier and shipment services. Services are constructed in `main.tsx` and injected through an
 application provider. Auth uses public transport with explicit Bearer authorization
 for `/users/me`.
 
-See [Increment 2 report](docs/INCREMENT-2-REPORT.md),
+See [Increment 3 report](docs/INCREMENT-3-REPORT.md),
+[Increment 2 report](docs/INCREMENT-2-REPORT.md),
 [Increment 1 report](docs/INCREMENT-1-REPORT.md),
 [Increment 0 blueprint](docs/INCREMENT-0-AUDIT.md),
 [frontend plan](docs/FRONTEND-PLAN.md),
 [implementation roadmap](docs/MTMS-FRONTEND-IMPLEMENTATION-PLAN.md) and
 [repository instructions](AGENTS.md).
 
-Increment 3, backend extensions and DEV/PROD deployment require separate approval.
+Increment 4, backend extensions and DEV/PROD deployment require separate approval.

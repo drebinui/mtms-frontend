@@ -104,6 +104,9 @@ Done when a dispatcher can create/select both record types without manually ente
 
 ### Increment 3 — Shipments
 
+Implemented on 2026-11-18. See [`INCREMENT-3-REPORT.md`](INCREMENT-3-REPORT.md) for
+delivered behavior, verification and remaining backend dependencies.
+
 Tasks: `/shipments` paginated list and URL filters (exact reference/status only as supported), `/shipments/new` DRAFT creation, `/shipments/:id` detail, metadata PATCH, customer read-only view, loading/empty/error states, ownership-aware access and deep links.
 
 Done when saved drafts survive reload, tenant isolation is respected, and no UI implies nonexistent fields or delete endpoints.

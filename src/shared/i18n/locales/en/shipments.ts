@@ -1,0 +1,52 @@
+export default {
+  title: 'Shipments',
+  eyebrow: 'TRANSPORT OPERATIONS',
+  listDescription: 'Manage shipment drafts and review transport details.',
+  create: 'Create shipment',
+  createDraft: 'Create draft',
+  detailTitle: 'Shipment details',
+  referenceNumber: 'Reference number',
+  referenceExact: 'Reference number (exact match)',
+  status: 'Status',
+  origin: 'Origin location',
+  destination: 'Destination location',
+  description: 'Description',
+  createdAt: 'Created',
+  updatedAt: 'Updated',
+  createdBy: 'Created by (user ID)',
+  shipmentId: 'Shipment ID',
+  statuses: {
+    DRAFT: 'Draft',
+    PLANNED: 'Planned',
+    IN_PROGRESS: 'In progress',
+    COMPLETED: 'Completed',
+    CANCELLED: 'Cancelled',
+  },
+  empty: 'No matching shipments.',
+  readOnly: 'You can view shipments in your organization. Your role does not allow changes.',
+  draftHelp:
+    'Create a draft with locations available to the owner organization. You can update its metadata after saving.',
+  editHelp:
+    'Only changed metadata is saved. Endpoint changes must preserve any planned route; the server validates these rules.',
+  edit: 'Edit metadata',
+  save: 'Save changes',
+  saved: 'Shipment updated.',
+  created: 'Shipment draft created.',
+  backToList: 'Back to shipments',
+  loading: 'Loading shipment…',
+  unavailable: 'Shipment unavailable',
+  unavailableDescription: 'This shipment does not exist or is not available to your account.',
+  noDescription: 'No description provided.',
+  displayZone: 'Times shown in {{zone}}.',
+  referenceConflict:
+    'This reference number is already used by a shipment in the owner organization.',
+  routeRejected:
+    'The server rejected this change. Check the shipment and route constraints before trying again.',
+  noChanges: 'There are no metadata changes to save.',
+  remoteChanged:
+    'Newer shipment data is available. Your input is preserved. Close and reopen the editor to use it, or save only your edited fields. Concurrent changes to the same fields may be overwritten.',
+  referenceHelp:
+    'Location names use available catalog data. An unresolved location is shown by its ID.',
+  unresolvedLocation: 'Location name is not available in the loaded catalog data.',
+  browseLocations: 'Browse locations',
+} as const;

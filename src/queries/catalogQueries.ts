@@ -8,36 +8,19 @@ import type {
   LocationFilters,
 } from '../interfaces/api';
 import type { CatalogResource } from '../interfaces/catalog';
-import { privateQueryKey } from './queryKeys';
-
-function useCatalogKey(resource: CatalogResource, params: LocationFilters | CarrierFilters | null) {
-  const { user, status, manager } = useSession();
-  const enabled = !!user && !!params && (status === 'authenticated' || status === 'refreshing');
-  const generation = enabled ? manager.getGeneration() : -1;
-  return {
-    enabled,
-    queryKey: user
-      ? privateQueryKey(
-          generation,
-          user,
-          params?.organizationId ?? (user.role === 'super_admin' ? 'all' : user.organizationId),
-          resource,
-          params ?? {},
-        )
-      : ['private', 'inactive', resource],
-  };
-}
+import { privateResourceKey } from './queryKeys';
+import { usePrivateQueryKey } from './usePrivateQueryKey';
 export function useLocations(params: LocationFilters | null) {
   const services = useCatalogServices();
   return useQuery({
-    ...useCatalogKey('locations', params),
+    ...usePrivateQueryKey('locations', params?.organizationId, params),
     queryFn: params ? ({ signal }) => services.locations.list(params, signal) : skipToken,
   });
 }
 export function useCarriers(params: CarrierFilters | null) {
   const services = useCatalogServices();
   return useQuery({
-    ...useCatalogKey('carriers', params),
+    ...usePrivateQueryKey('carriers', params?.organizationId, params),
     queryFn: params ? ({ signal }) => services.carriers.list(params, signal) : skipToken,
   });
 }
@@ -53,7 +36,7 @@ function useCatalogInvalidation(resource: CatalogResource) {
     ) => {
       if (!user || !context || context.generation !== manager.getGeneration()) return;
       return client.invalidateQueries({
-        queryKey: privateQueryKey(context.generation, user, '', resource).slice(0, 6),
+        queryKey: privateResourceKey(context.generation, user, resource),
       });
     },
   };

@@ -421,15 +421,43 @@ a:focus-visible {
   flex-direction: column;
   gap: 20px;
 }
+.shipment-form-page {
+  max-width: 960px;
+}
+.shipment-endpoints {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.shipment-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.shipment-time-zone,
+.shipment-reference-help {
+  color: #59677c;
+  font-size: 12px;
+}
+@media (max-width: 767px) {
+  .shipment-endpoints {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
 .catalog-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
 }
+.catalog-heading > div {
+  min-width: 0;
+}
 .catalog-heading h1.ant-typography {
   margin: 10px 0;
   font-size: 30px;
+  overflow-wrap: anywhere;
 }
 .catalog-heading .ant-typography,
 .catalog-readonly {

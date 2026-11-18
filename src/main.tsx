@@ -8,6 +8,7 @@ import { createAuthApi } from './services/authService';
 import { createHttpClient, createPublicHttp } from './services/apiService';
 import { createLocationsService } from './services/locationsService';
 import { createCarriersService } from './services/carriersService';
+import { createShipmentsService } from './services/shipmentsService';
 import { SessionManager } from './services/sessionService';
 import { BrowserCoordinator } from './services/sessionCoordinator';
 
@@ -23,11 +24,17 @@ const manager = new SessionManager({
 const router = createAppRouter();
 const http = createHttpClient(manager);
 const catalogs = { locations: createLocationsService(http), carriers: createCarriersService(http) };
+const shipments = createShipmentsService(http);
 const element = document.getElementById('root');
 if (!element) throw new Error('Application root is missing.');
 createRoot(element).render(
   <StrictMode>
-    <AppProviders manager={manager} queryClient={queryClient} catalogs={catalogs}>
+    <AppProviders
+      manager={manager}
+      queryClient={queryClient}
+      catalogs={catalogs}
+      shipments={shipments}
+    >
       <RouterProvider router={router} />
     </AppProviders>
   </StrictMode>,

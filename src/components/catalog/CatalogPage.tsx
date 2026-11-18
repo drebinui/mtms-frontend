@@ -5,7 +5,7 @@ import type { TableProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { ApiErrorInfo, Pagination } from '../../interfaces/api';
 import type { CatalogResource } from '../../interfaces/catalog';
-import { catalogPageSizes } from '../../constants/catalog';
+import { pageSizeOptions } from '../../constants/pagination';
 import { ApiFeedback } from '../../shared/ui/ApiFeedback';
 import { PageTitle } from '../../shared/ui/PageTitle';
 
@@ -120,7 +120,7 @@ export function CatalogPage<T extends { id: string }>({
                   pageSize: pagination.pageSize,
                   total: pagination.total,
                   showSizeChanger: true,
-                  pageSizeOptions: catalogPageSizes,
+                  pageSizeOptions: pageSizeOptions,
                   onChange: onPage,
                   showTotal: (total) => t('total', { count: total }),
                 }

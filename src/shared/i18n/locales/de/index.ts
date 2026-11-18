@@ -1,6 +1,8 @@
 import catalog from './catalog';
+import shipments from './shipments';
 export default {
   catalog,
+  shipments,
   common: {
     brand: 'MTMS',
     skipContent: 'Zum Inhalt springen',
@@ -133,6 +135,7 @@ export default {
     hidePassword: 'Passwort verbergen',
   },
   validation: {
+    locationId: 'Wählen Sie einen gültigen Standort.',
     uuid: 'Geben Sie eine gültige Organisations-UUID ein.',
     countryCode: 'Verwenden Sie einen Ländercode mit zwei Buchstaben.',
     iataCode: 'Verwenden Sie einen IATA-Code mit drei Buchstaben.',

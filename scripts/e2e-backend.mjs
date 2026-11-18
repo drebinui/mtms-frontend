@@ -14,10 +14,13 @@ const backendRoot = resolve(process.env.MTMS_BACKEND_DIR || resolve(root, '../mt
 const backendRequire = createRequire(resolve(backendRoot, 'package.json'));
 const { require: requireTs } = backendRequire('tsx/cjs/api');
 const source = (path) => requireTs(resolve(backendRoot, 'src', path), import.meta.url);
-const { fixturePassword, fixtureOrganizations, fixtureAccounts } = requireTs(
-  resolve(root, 'tests/e2e/fixtures.ts'),
-  import.meta.url,
-);
+const {
+  fixturePassword,
+  fixtureOrganizations,
+  fixtureAccounts,
+  fixtureLocationIds,
+  fixtureShipmentIds,
+} = requireTs(resolve(root, 'tests/e2e/fixtures.ts'), import.meta.url);
 const runId = randomUUID();
 const containerName = `mtms-frontend-e2e-${runId}`;
 const label = `dev.mtms.frontend-e2e=${runId}`;
@@ -146,6 +149,9 @@ async function start() {
     '20261114000001_create_users.ts',
     '20261114000002_create_carriers.ts',
     '20261114000003_create_locations.ts',
+    '20261114000004_create_shipments.ts',
+    '20261114000005_create_shipment_legs.ts',
+    '20261114000006_create_shipment_events.ts',
     '20261114000009_create_refresh_tokens.ts',
     '20261115000000_add_super_admin_role.ts',
   ];
@@ -183,6 +189,7 @@ async function start() {
       created_at: createdAt,
     })),
     {
+      id: fixtureLocationIds.shared,
       name: 'Shared airport',
       organization_id: null,
       type: 'AIRPORT',
@@ -194,6 +201,7 @@ async function start() {
       created_at: createdAt,
     },
     {
+      id: fixtureLocationIds.north,
       name: 'North airport',
       organization_id: fixtureOrganizations.north,
       type: 'AIRPORT',
@@ -205,6 +213,7 @@ async function start() {
       created_at: createdAt,
     },
     {
+      id: fixtureLocationIds.south,
       name: 'South airport',
       organization_id: fixtureOrganizations.south,
       type: 'AIRPORT',
@@ -243,11 +252,62 @@ async function start() {
     },
   ]);
   startupStage = 'loading existing backend application';
+  const dispatcher = await database('users')
+    .where({ email: 'dispatcher@frontend-e2e.test' })
+    .first();
+  const globalActor = await database('users').where({ email: 'global@frontend-e2e.test' }).first();
+  await database('shipments').insert([
+    ...Array.from({ length: 45 }, (_, index) => ({
+      id:
+        index === 0
+          ? fixtureShipmentIds.north
+          : `77777777-7777-4777-8777-${String(index + 100).padStart(12, '0')}`,
+      organization_id: fixtureOrganizations.north,
+      reference_number: `NORTH-REF-${String(index + 1).padStart(3, '0')}`,
+      origin_location_id: fixtureLocationIds.north,
+      destination_location_id: fixtureLocationIds.shared,
+      status: 'DRAFT',
+      description: 'Synthetic shipment draft',
+      created_by: dispatcher.id,
+      created_at: createdAt,
+    })),
+    {
+      id: fixtureShipmentIds.south,
+      organization_id: fixtureOrganizations.south,
+      reference_number: 'SOUTH-REF-001',
+      origin_location_id: fixtureLocationIds.south,
+      destination_location_id: fixtureLocationIds.shared,
+      status: 'DRAFT',
+      description: 'South shipment',
+      created_by: globalActor.id,
+      created_at: createdAt,
+    },
+    {
+      id: fixtureShipmentIds.completed,
+      organization_id: fixtureOrganizations.north,
+      reference_number: 'NORTH-COMPLETED',
+      origin_location_id: fixtureLocationIds.north,
+      destination_location_id: fixtureLocationIds.shared,
+      status: 'COMPLETED',
+      description: 'Completed shipment',
+      created_by: dispatcher.id,
+      created_at: createdAt,
+    },
+  ]);
+  await database('shipment_legs').insert({
+    shipment_id: fixtureShipmentIds.completed,
+    sequence: 1,
+    transport_mode: 'ROAD',
+    origin_location_id: fixtureLocationIds.north,
+    destination_location_id: fixtureLocationIds.shared,
+    status: 'COMPLETED',
+  });
   const { createApp } = source('app.ts');
   const { AuthService } = source('modules/auth/auth.service.ts');
   const { UsersService } = source('modules/users/users.service.ts');
   const { LocationsService } = source('modules/locations/locations.service.ts');
   const { CarriersService } = source('modules/carriers/carriers.service.ts');
+  const { ShipmentsService } = source('modules/shipments/shipments.service.ts');
   const logger = source('logging/logger.ts').createLogger({
     LOG_LEVEL: 'silent',
     APP_ENV: 'local',
@@ -268,6 +328,7 @@ async function start() {
       users: new UsersService(database),
       locations: new LocationsService(database),
       carriers: new CarriersService(database),
+      shipments: new ShipmentsService(database),
     },
   );
   server = createServer(app);

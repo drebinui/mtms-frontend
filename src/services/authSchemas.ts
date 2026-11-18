@@ -1,4 +1,4 @@
-import { authLimits, validationMessages } from '../constants/validation';
+import { authLimits } from '../constants/validation';
 import { z } from 'zod';
 
 const email = z
@@ -32,8 +32,3 @@ export const signupSchema = z
       .refine((value) => /\S/u.test(value), 'passwordWhitespace'),
   })
   .strict();
-
-export function validationTranslationKey(issue: z.core.$ZodIssue): string {
-  const known: readonly string[] = validationMessages;
-  return known.includes(issue.message) ? issue.message : 'invalid';
-}

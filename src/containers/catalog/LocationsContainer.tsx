@@ -1,25 +1,22 @@
 import { useRef, useState } from 'react';
 import { useSession } from '../../hooks/useSession';
-import { useCatalogFilters } from '../../hooks/useCatalogFilters';
+import { useListFilters } from '../../hooks/useListFilters';
 import { useCatalogFormRules } from '../../hooks/useCatalogFormRules';
 import { useCreateLocation, useLocations } from '../../queries/catalogQueries';
 import { createLocationSchema, locationFiltersSchema } from '../../services/catalogSchemas';
 import { normalizeApiError } from '../../services/apiErrors';
 import { capabilitiesFor } from '../../shared/permissions';
-import { catalogPagination } from '../../constants/catalog';
+import { paginationDefaults } from '../../constants/pagination';
 import { CatalogFilters } from '../../components/catalog/CatalogFilters';
 import { LocationForm } from '../../components/catalog/LocationForm';
 import { LocationsView } from '../../components/catalog/LocationsView';
 import type { CreateLocation, LocationFilters } from '../../interfaces/api';
 
-const defaults = { page: catalogPagination.page, pageSize: catalogPagination.pageSize };
+const defaults = { page: paginationDefaults.page, pageSize: paginationDefaults.pageSize };
 export default function LocationsContainer() {
   const { user, manager } = useSession();
   const capabilities = capabilitiesFor(user);
-  const { params, setFilters } = useCatalogFilters(
-    locationFiltersSchema,
-    capabilities.isGlobalAdmin,
-  );
+  const { params, setFilters } = useListFilters(locationFiltersSchema, capabilities.isGlobalAdmin);
   const query = useLocations(params);
   const mutation = useCreateLocation();
   const rules = useCatalogFormRules('locations', capabilities.isGlobalAdmin);
@@ -30,7 +27,7 @@ export default function LocationsContainer() {
     const parsed = locationFiltersSchema.safeParse({
       ...values,
       page: 1,
-      pageSize: params?.pageSize ?? catalogPagination.pageSize,
+      pageSize: params?.pageSize ?? paginationDefaults.pageSize,
     });
     if (parsed.success) setFilters(parsed.data);
   };

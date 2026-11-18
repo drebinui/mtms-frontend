@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSession } from '../../hooks/useSession';
 import { useLocations } from '../../queries/catalogQueries';
-import { catalogPagination } from '../../constants/catalog';
+import { paginationDefaults } from '../../constants/pagination';
 import type { Location, LocationType } from '../../interfaces/api';
 import {
   ReferenceSelect,
@@ -33,13 +33,18 @@ export function LocationSelectContainer({
       ? null
       : {
           page,
-          pageSize: catalogPagination.pageSize,
+          pageSize: paginationDefaults.pageSize,
           type,
           ...(global ? { organizationId: scope } : {}),
         },
   );
   const records = query.data?.locations ?? [];
-  const candidate = selected ?? (chosen.signature === signature ? chosen.record : undefined);
+  const candidate =
+    selected?.id === props.value
+      ? selected
+      : chosen.signature === signature
+        ? chosen.record
+        : undefined;
   const validSelected =
     candidate &&
     (candidate.organizationId === null || candidate.organizationId === scope) &&

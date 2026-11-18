@@ -21,6 +21,14 @@ export type LocationList =
   paths['/locations']['get']['responses'][200]['content']['application/json']['data'];
 export type CarrierList =
   paths['/carriers']['get']['responses'][200]['content']['application/json']['data'];
+export type Shipment = components['schemas']['Shipment'];
+export type ShipmentStatus = components['schemas']['ShipmentStatus'];
+export type CreateShipment = components['schemas']['CreateShipment'];
+export type ShipmentMetadata = Omit<CreateShipment, 'organizationId'>;
+export type ShipmentMetadataPatch = Omit<components['schemas']['UpdateShipment'], 'status'>;
+export type ShipmentFilters = NonNullable<paths['/shipments']['get']['parameters']['query']>;
+export type ShipmentList =
+  paths['/shipments']['get']['responses'][200]['content']['application/json']['data'];
 
 export interface ApiErrorInfo {
   code: string;

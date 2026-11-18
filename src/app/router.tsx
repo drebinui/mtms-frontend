@@ -59,6 +59,27 @@ export function createAppRouter() {
                     Component: (await import('../containers/catalog/CarriersContainer')).default,
                   }),
                 },
+                {
+                  path: routes.shipments,
+                  lazy: async () => ({
+                    Component: (await import('../containers/shipments/ShipmentListContainer'))
+                      .default,
+                  }),
+                },
+                {
+                  path: routes.newShipment,
+                  lazy: async () => ({
+                    Component: (await import('../containers/shipments/ShipmentCreateContainer'))
+                      .default,
+                  }),
+                },
+                {
+                  path: routes.shipmentDetail,
+                  lazy: async () => ({
+                    Component: (await import('../containers/shipments/ShipmentDetailContainer'))
+                      .default,
+                  }),
+                },
               ],
             },
             {

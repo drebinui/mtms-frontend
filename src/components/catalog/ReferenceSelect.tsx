@@ -56,6 +56,7 @@ export function ReferenceSelect({
   return (
     <div className="reference-select">
       <Select
+        getPopupContainer={(trigger) => trigger.parentElement ?? trigger}
         id={id}
         value={value}
         onChange={onChange}
@@ -81,6 +82,10 @@ export function ReferenceSelect({
                 className="reference-pagination"
                 onMouseDown={(event) => {
                   if ((event.target as HTMLElement).tagName !== 'INPUT') event.preventDefault();
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Tab' && event.key !== 'Escape') event.stopPropagation();
+                  if (event.key === 'Enter') event.preventDefault();
                 }}
               >
                 <Pager

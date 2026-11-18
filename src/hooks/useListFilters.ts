@@ -1,12 +1,9 @@
 import { useSearchParams } from 'react-router';
 import { useMemo } from 'react';
 import type { z } from 'zod';
-import type { CarrierFilters, LocationFilters } from '../interfaces/api';
-
-export function useCatalogFilters<T extends LocationFilters | CarrierFilters>(
-  schema: z.ZodType<T>,
-  global: boolean,
-) {
+export function useListFilters<
+  T extends { page?: number; pageSize?: number; organizationId?: string },
+>(schema: z.ZodType<T>, global: boolean) {
   const [search, setSearch] = useSearchParams();
   const parsed = useMemo(() => {
     const raw: Record<string, unknown> = {};

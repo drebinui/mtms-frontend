@@ -1,10 +1,6 @@
 import { z } from 'zod';
-import {
-  catalogLimits,
-  catalogPagination,
-  locationTypes,
-  transportModes,
-} from '../constants/catalog';
+import { catalogLimits, locationTypes, transportModes } from '../constants/catalog';
+import { paginationFields } from './listSchemas';
 
 const optionalText = (schema: z.ZodType<string>) =>
   z.preprocess(
@@ -59,14 +55,8 @@ export const createLocationSchema = z
     message: 'iataAirport',
   });
 
-const pageNumber = (maximum: number, fallback: number) =>
-  z.preprocess(
-    (value) => (typeof value === 'string' && /^[1-9]\d*$/.test(value) ? Number(value) : value),
-    z.number().int().min(1).max(maximum).default(fallback),
-  );
 const pagination = {
-  page: pageNumber(catalogPagination.maxPage, catalogPagination.page),
-  pageSize: pageNumber(catalogPagination.maxPageSize, catalogPagination.pageSize),
+  ...paginationFields,
   organizationId,
 };
 export const locationFiltersSchema = z.object({

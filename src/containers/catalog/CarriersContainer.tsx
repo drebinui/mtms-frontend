@@ -1,25 +1,22 @@
 import { useRef, useState } from 'react';
 import { useSession } from '../../hooks/useSession';
-import { useCatalogFilters } from '../../hooks/useCatalogFilters';
+import { useListFilters } from '../../hooks/useListFilters';
 import { useCatalogFormRules } from '../../hooks/useCatalogFormRules';
 import { useCreateCarrier, useCarriers } from '../../queries/catalogQueries';
 import { carrierFiltersSchema, createCarrierSchema } from '../../services/catalogSchemas';
 import { normalizeApiError } from '../../services/apiErrors';
 import { capabilitiesFor } from '../../shared/permissions';
-import { catalogPagination } from '../../constants/catalog';
+import { paginationDefaults } from '../../constants/pagination';
 import { CatalogFilters } from '../../components/catalog/CatalogFilters';
 import { CarrierForm } from '../../components/catalog/CarrierForm';
 import { CarriersView } from '../../components/catalog/CarriersView';
 import type { CreateCarrier, CarrierFilters } from '../../interfaces/api';
 
-const defaults = { page: catalogPagination.page, pageSize: catalogPagination.pageSize };
+const defaults = { page: paginationDefaults.page, pageSize: paginationDefaults.pageSize };
 export default function CarriersContainer() {
   const { user, manager } = useSession();
   const capabilities = capabilitiesFor(user);
-  const { params, setFilters } = useCatalogFilters(
-    carrierFiltersSchema,
-    capabilities.isGlobalAdmin,
-  );
+  const { params, setFilters } = useListFilters(carrierFiltersSchema, capabilities.isGlobalAdmin);
   const query = useCarriers(params);
   const mutation = useCreateCarrier();
   const rules = useCatalogFormRules('carriers', capabilities.isGlobalAdmin);
@@ -30,7 +27,7 @@ export default function CarriersContainer() {
     const parsed = carrierFiltersSchema.safeParse({
       ...values,
       page: 1,
-      pageSize: params?.pageSize ?? catalogPagination.pageSize,
+      pageSize: params?.pageSize ?? paginationDefaults.pageSize,
     });
     if (parsed.success) setFilters(parsed.data);
   };

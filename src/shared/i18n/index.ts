@@ -25,7 +25,7 @@ void i18n.use(initReactI18next).init({
   fallbackLng: 'en',
   supportedLngs: [...supportedLanguages],
   defaultNS: 'common',
-  ns: ['common', 'auth', 'validation', 'catalog'],
+  ns: ['common', 'auth', 'validation', 'catalog', 'shipments'],
   initAsync: false,
   interpolation: { escapeValue: false },
   returnNull: false,
