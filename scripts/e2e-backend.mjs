@@ -144,6 +144,8 @@ async function start() {
   const migrations = [
     '20261114000000_create_organizations.ts',
     '20261114000001_create_users.ts',
+    '20261114000002_create_carriers.ts',
+    '20261114000003_create_locations.ts',
     '20261114000009_create_refresh_tokens.ts',
     '20261115000000_add_super_admin_role.ts',
   ];
@@ -167,10 +169,85 @@ async function start() {
       password_hash: passwordHash,
     })),
   );
+  startupStage = 'creating synthetic reference catalogs';
+  const createdAt = new Date('2026-01-01T00:00:00Z');
+  await database('locations').insert([
+    ...Array.from({ length: 125 }, (_, index) => ({
+      name: `North location ${String(index + 1).padStart(3, '0')}`,
+      organization_id: fixtureOrganizations.north,
+      type: 'CITY',
+      country_code: 'DE',
+      city: 'Berlin',
+      latitude: 52,
+      longitude: 13,
+      created_at: createdAt,
+    })),
+    {
+      name: 'Shared airport',
+      organization_id: null,
+      type: 'AIRPORT',
+      country_code: 'DE',
+      city: 'Frankfurt',
+      latitude: 50,
+      longitude: 8,
+      iata_code: 'FRA',
+      created_at: createdAt,
+    },
+    {
+      name: 'North airport',
+      organization_id: fixtureOrganizations.north,
+      type: 'AIRPORT',
+      country_code: 'DE',
+      city: 'Berlin',
+      latitude: 52,
+      longitude: 13,
+      iata_code: 'BER',
+      created_at: createdAt,
+    },
+    {
+      name: 'South airport',
+      organization_id: fixtureOrganizations.south,
+      type: 'AIRPORT',
+      country_code: 'ES',
+      city: 'Madrid',
+      latitude: 40,
+      longitude: -3,
+      iata_code: 'MAD',
+      created_at: createdAt,
+    },
+  ]);
+  await database('carriers').insert([
+    ...Array.from({ length: 125 }, (_, index) => ({
+      name: `North carrier ${String(index + 1).padStart(3, '0')}`,
+      organization_id: fixtureOrganizations.north,
+      transport_mode: 'ROAD',
+      created_at: createdAt,
+    })),
+    {
+      name: 'Shared air partner',
+      organization_id: null,
+      transport_mode: 'AIR',
+      created_at: createdAt,
+    },
+    {
+      name: 'North air partner',
+      organization_id: fixtureOrganizations.north,
+      transport_mode: 'AIR',
+      created_at: createdAt,
+    },
+    {
+      name: 'South air partner',
+      organization_id: fixtureOrganizations.south,
+      transport_mode: 'AIR',
+      created_at: createdAt,
+    },
+  ]);
   startupStage = 'loading existing backend application';
   const { createApp } = source('app.ts');
   const { AuthService } = source('modules/auth/auth.service.ts');
   const { UsersService } = source('modules/users/users.service.ts');
+  const { LocationsService } = source('modules/locations/locations.service.ts');
+  const { CarriersService } = source('modules/carriers/carriers.service.ts');
   const logger = source('logging/logger.ts').createLogger({
     LOG_LEVEL: 'silent',
     APP_ENV: 'local',
@@ -187,7 +264,11 @@ async function start() {
       }
     },
     { service, secureCookie: false },
-    { users: new UsersService(database) },
+    {
+      users: new UsersService(database),
+      locations: new LocationsService(database),
+      carriers: new CarriersService(database),
+    },
   );
   server = createServer(app);
   startupStage = 'binding loopback HTTP server';

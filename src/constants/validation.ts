@@ -11,4 +11,10 @@ export const validationMessages = [
   'tooLong',
   'passwordShort',
   'passwordWhitespace',
+  'uuid',
+  'countryCode',
+  'iataCode',
+  'iataAirport',
+  'latitude',
+  'longitude',
 ] as const;

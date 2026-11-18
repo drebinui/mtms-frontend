@@ -250,9 +250,11 @@ handshake requires matching Origin/Host. Related subdomains do not make two orig
 8. Logout sends JSON `{}` to `/auth/logout`, clears memory/query state and disconnects
    sockets in every tab. A local clear after a network failure must not be presented as
    confirmed server-side revocation; prevent silent session restoration until resolved.
-9. Reconcile UI permissions from the current API user on refresh/focus and after 403.
-   JWT role decoding is not authoritative. Clear inaccessible data and subscriptions
-   after account, role, or organization-context changes.
+9. Request `/users/me` after successful startup session restoration and when a hidden
+   tab becomes visible. Ordinary window focus must not trigger this request; coalesce
+   overlapping identity checks within the same session. Refresh responses also update
+   identity. JWT role decoding is not authoritative. Clear inaccessible data and
+   subscriptions after account, role, or organization-context changes.
 
 ## 6. API client, forms, and data presentation
 

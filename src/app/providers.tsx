@@ -16,6 +16,8 @@ import i18n from '../shared/i18n/index';
 import type { Language } from '../interfaces/preferences';
 import { TimeZoneProvider } from '../shared/dates/TimeZoneProvider';
 import { mtmsTheme } from '../shared/theme/tokens';
+import { CatalogContext } from './catalogContext';
+import type { CatalogServices } from '../interfaces/catalog';
 import '../shared/theme/global.css';
 
 const antLocales = { en: enUS, de: deDE, es: esES, ru: ruRU };
@@ -35,17 +37,21 @@ export function AppProviders({
   children,
   manager,
   queryClient,
+  catalogs,
 }: {
   children: ReactNode;
   manager: SessionManager;
   queryClient: QueryClient;
+  catalogs: CatalogServices;
 }) {
   return (
     <I18nextProvider i18n={i18n}>
       <ThemeProvider>
         <TimeZoneProvider>
           <QueryClientProvider client={queryClient}>
-            <SessionProvider manager={manager}>{children}</SessionProvider>
+            <CatalogContext.Provider value={catalogs}>
+              <SessionProvider manager={manager}>{children}</SessionProvider>
+            </CatalogContext.Provider>
           </QueryClientProvider>
         </TimeZoneProvider>
       </ThemeProvider>

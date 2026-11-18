@@ -1,4 +1,6 @@
+import catalog from './catalog';
 export default {
+  catalog,
   common: {
     brand: 'MTMS',
     skipContent: 'Zum Inhalt springen',
@@ -131,6 +133,12 @@ export default {
     hidePassword: 'Passwort verbergen',
   },
   validation: {
+    uuid: 'Geben Sie eine gültige Organisations-UUID ein.',
+    countryCode: 'Verwenden Sie einen Ländercode mit zwei Buchstaben.',
+    iataCode: 'Verwenden Sie einen IATA-Code mit drei Buchstaben.',
+    iataAirport: 'IATA-Codes sind nur für Flughäfen erlaubt.',
+    latitude: 'Geben Sie einen Breitengrad zwischen −90 und 90 ein.',
+    longitude: 'Geben Sie einen Längengrad zwischen −180 und 180 ein.',
     required: 'Dieses Feld ist erforderlich.',
     email: 'Geben Sie eine gültige E-Mail-Adresse ein.',
     tooLong: 'Dieser Wert ist zu lang.',

@@ -6,5 +6,14 @@ export function privateQueryKey(
   resource: string,
   params: Readonly<Record<string, unknown>> = {},
 ) {
-  return ['private', generation, user.id, user.role, scope, resource, params] as const;
+  return [
+    'private',
+    generation,
+    user.id,
+    user.role,
+    user.organizationId,
+    resource,
+    scope,
+    params,
+  ] as const;
 }

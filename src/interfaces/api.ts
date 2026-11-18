@@ -8,6 +8,19 @@ export type SessionData =
   paths['/auth/login']['post']['responses'][200]['content']['application/json']['data'];
 export type SignupData = components['schemas']['SignupResponse']['data'];
 export type ValidationDetail = { path: (string | number)[]; code: string };
+export type Location = components['schemas']['Location'];
+export type Carrier = components['schemas']['Carrier'];
+export type LocationType = components['schemas']['LocationType'];
+export type TransportMode = components['schemas']['TransportMode'];
+export type CreateLocation = components['schemas']['CreateLocation'];
+export type CreateCarrier = components['schemas']['CreateCarrier'];
+export type Pagination = components['schemas']['Pagination'];
+export type LocationFilters = NonNullable<paths['/locations']['get']['parameters']['query']>;
+export type CarrierFilters = NonNullable<paths['/carriers']['get']['parameters']['query']>;
+export type LocationList =
+  paths['/locations']['get']['responses'][200]['content']['application/json']['data'];
+export type CarrierList =
+  paths['/carriers']['get']['responses'][200]['content']['application/json']['data'];
 
 export interface ApiErrorInfo {
   code: string;

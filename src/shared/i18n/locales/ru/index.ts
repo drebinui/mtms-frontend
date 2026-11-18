@@ -1,4 +1,6 @@
+import catalog from './catalog';
 export default {
+  catalog,
   common: {
     brand: 'MTMS',
     skipContent: 'Перейти к содержимому',
@@ -129,6 +131,12 @@ export default {
     hidePassword: 'Скрыть пароль',
   },
   validation: {
+    uuid: 'Введите корректный UUID организации.',
+    countryCode: 'Используйте двухбуквенный код страны.',
+    iataCode: 'Используйте трёхбуквенный код IATA.',
+    iataAirport: 'Код IATA разрешён только для аэропортов.',
+    latitude: 'Введите широту от −90 до 90.',
+    longitude: 'Введите долготу от −180 до 180.',
     required: 'Обязательное поле.',
     email: 'Введите корректный адрес электронной почты.',
     tooLong: 'Слишком длинное значение.',

@@ -16,7 +16,7 @@ export default function AppLayoutContainer() {
       onLogout={manager.logout}
       languageControl={<LanguageSelectContainer id="header-language" compact />}
     >
-      <Outlet />
+      <Outlet key={user.id + ':' + user.organizationId + ':' + user.role} />
     </AppLayout>
   );
 }

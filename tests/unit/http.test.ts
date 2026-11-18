@@ -54,6 +54,19 @@ function deferred<T>() {
 }
 
 describe('authenticated HTTP transport', () => {
+  it('does not request session reconciliation after a forbidden business action', async () => {
+    const session = { ...transport(), reconcile: vi.fn() };
+    const http = createHttpClient(session);
+    http.defaults.adapter = async (config) => {
+      throw httpFailure(config, 403, 'FORBIDDEN');
+    };
+    await expect(http.post('/locations', {})).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      status: 403,
+    });
+    expect(session.reconcile).not.toHaveBeenCalled();
+    expect(session.refreshAfter401).not.toHaveBeenCalled();
+  });
   it('sends the in-memory bearer header and cookies without putting credentials in the URL', async () => {
     const session = transport();
     const http = createHttpClient(session);

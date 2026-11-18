@@ -91,6 +91,82 @@ afterEach(() => {
 });
 
 describe('SessionManager', () => {
+  it('checks current identity once after startup refresh, including repeated bootstrap calls', async () => {
+    const rotation = deferred<SessionData>();
+    const identity = deferred<User>();
+    const api = createApi({
+      refresh: vi.fn().mockReturnValue(rotation.promise),
+      me: vi.fn().mockReturnValue(identity.promise),
+    });
+    const { manager } = createManager(api);
+
+    const startup = manager.bootstrap();
+    expect(manager.bootstrap()).toBe(startup);
+    await vi.waitFor(() => expect(api.refresh).toHaveBeenCalledTimes(1));
+    expect(api.me).not.toHaveBeenCalled();
+
+    rotation.resolve(session(firstUser, 'startup-token'));
+    await vi.waitFor(() => expect(api.me).toHaveBeenCalledExactlyOnceWith('startup-token'));
+    expect(manager.reconcile()).toBe(manager.reconcile());
+    expect(manager.bootstrap()).toBe(startup);
+
+    identity.resolve({ ...firstUser, firstName: 'Updated' });
+    await startup;
+    await manager.bootstrap();
+
+    expect(api.refresh).toHaveBeenCalledTimes(1);
+    expect(api.me).toHaveBeenCalledTimes(1);
+    expect(manager.getSnapshot().user?.firstName).toBe('Updated');
+  });
+
+  it('coalesces overlapping identity checks and allows a new check after completion', async () => {
+    const identity = deferred<User>();
+    const api = createApi({
+      me: vi.fn().mockReturnValueOnce(identity.promise).mockResolvedValue(firstUser),
+    });
+    const { manager } = createManager(api);
+    await manager.login(credentials);
+    expect(api.me).not.toHaveBeenCalled();
+
+    const first = manager.reconcile();
+    const second = manager.reconcile();
+    expect(second).toBe(first);
+    await vi.waitFor(() => expect(api.me).toHaveBeenCalledTimes(1));
+    identity.resolve(firstUser);
+    await Promise.all([first, second]);
+
+    await manager.reconcile();
+    expect(api.me).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not let an old-account check suppress or release a newer account check', async () => {
+    const oldIdentity = deferred<User>();
+    const newIdentity = deferred<User>();
+    const api = createApi({
+      me: vi.fn().mockReturnValueOnce(oldIdentity.promise).mockReturnValue(newIdentity.promise),
+    });
+    const { manager } = createManager(api);
+    await manager.login(credentials);
+    const oldCheck = manager.reconcile();
+    await vi.waitFor(() => expect(api.me).toHaveBeenCalledTimes(1));
+
+    await manager.logout();
+    vi.mocked(api.login).mockResolvedValue(session(secondUser, 'second-account-token'));
+    await manager.login({ email: secondUser.email, password: 'other password' });
+    const newCheck = manager.reconcile();
+    await vi.waitFor(() => expect(api.me).toHaveBeenCalledTimes(2));
+    expect(api.me).toHaveBeenLastCalledWith('second-account-token');
+
+    oldIdentity.resolve(firstUser);
+    await oldCheck;
+    expect(manager.reconcile()).toBe(newCheck);
+    expect(api.me).toHaveBeenCalledTimes(2);
+
+    newIdentity.resolve({ ...secondUser, firstName: 'Updated' });
+    await newCheck;
+    expect(manager.getSnapshot().user).toEqual({ ...secondUser, firstName: 'Updated' });
+  });
+
   it('keeps credentials and tokens out of public snapshots and cross-tab metadata', async () => {
     const api = createApi();
     const { manager, origin } = createManager(api);
@@ -396,6 +472,7 @@ describe('SessionManager', () => {
     await manager.bootstrap();
 
     expect(api.refresh).toHaveBeenCalledTimes(1);
+    expect(api.me).not.toHaveBeenCalled();
     expect(manager.getSnapshot()).toMatchObject({ status: 'anonymous', user: null });
     await expect(manager.getAccessToken()).rejects.toBeDefined();
     expect(api.refresh).toHaveBeenCalledTimes(1);

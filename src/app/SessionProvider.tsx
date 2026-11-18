@@ -11,14 +11,17 @@ export function SessionProvider({
 }) {
   useEffect(() => {
     void manager.bootstrap();
-    const onFocus = () => {
-      if (document.visibilityState === 'visible') void manager.reconcile();
+    let previousVisibility = document.visibilityState;
+    const onVisibilityChange = () => {
+      const wasHidden = previousVisibility === 'hidden';
+      previousVisibility = document.visibilityState;
+      if (wasHidden && previousVisibility === 'visible') {
+        void manager.reconcile();
+      }
     };
-    window.addEventListener('focus', onFocus);
-    document.addEventListener('visibilitychange', onFocus);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
-      window.removeEventListener('focus', onFocus);
-      document.removeEventListener('visibilitychange', onFocus);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [manager]);
   return <SessionContext.Provider value={manager}>{children}</SessionContext.Provider>;

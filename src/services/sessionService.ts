@@ -21,6 +21,7 @@ export class SessionManager {
   private listeners = new Set<() => void>();
   private refreshPromise: Promise<void> | null = null;
   private bootstrapPromise: Promise<void> | null = null;
+  private reconcilePromise: Promise<void> | null = null;
   private pendingActions = 0;
   private get actionPending(): boolean {
     return this.pendingActions > 0;
@@ -59,6 +60,7 @@ export class SessionManager {
     this.listeners.forEach((callback) => callback());
   }
   private clear(): void {
+    this.reconcilePromise = null;
     this.accessToken = null;
     this.expiresAt = 0;
     this.generation++;
@@ -120,7 +122,7 @@ export class SessionManager {
     }
   }
   bootstrap = (): Promise<void> => {
-    if (!this.bootstrapPromise) this.bootstrapPromise = this.refresh();
+    if (!this.bootstrapPromise) this.bootstrapPromise = this.refresh().then(() => this.reconcile());
     return this.bootstrapPromise;
   };
   private refresh(rejectedToken?: string): Promise<void> {
@@ -329,17 +331,22 @@ export class SessionManager {
     if (this.snapshot.status === 'signedOutPendingRevocation') return this.logout();
     await this.refresh();
   };
-  reconcile = async (): Promise<void> => {
-    try {
-      await this.reconcileCurrent();
-    } catch {
-      this.clear();
-      this.set({
-        status: 'unavailable',
-        user: null,
-        error: new ApiError('CAPABILITY_UNAVAILABLE'),
+  reconcile = (): Promise<void> => {
+    if (this.reconcilePromise) return this.reconcilePromise;
+    const reconciliation = this.reconcileCurrent()
+      .catch(() => {
+        this.clear();
+        this.set({
+          status: 'unavailable',
+          user: null,
+          error: new ApiError('CAPABILITY_UNAVAILABLE'),
+        });
+      })
+      .finally(() => {
+        if (this.reconcilePromise === reconciliation) this.reconcilePromise = null;
       });
-    }
+    this.reconcilePromise = reconciliation;
+    return reconciliation;
   };
   private async reconcileCurrent(): Promise<void> {
     if (this.actionPending || !this.snapshot.user) return;

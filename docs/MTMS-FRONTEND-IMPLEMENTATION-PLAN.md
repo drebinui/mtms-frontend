@@ -95,6 +95,9 @@ authorize Increment 2.
 
 ### Increment 2 — Reference catalogs
 
+Implemented on 2026-11-18. See [`INCREMENT-2-REPORT.md`](INCREMENT-2-REPORT.md) for
+delivered behavior, verification and remaining backend dependencies.
+
 Tasks: paginated location/carrier lists, supported filters, creation forms, tenant visibility, reusable selectors for shipment/leg forms; test records beyond first page. Use temporary ID fallback only when labels cannot be resolved; request backend batch reference resolution or equivalent embedded summaries as a separate P1 task.
 
 Done when a dispatcher can create/select both record types without manually entering UUIDs, including beyond first page, and customer cannot create records.

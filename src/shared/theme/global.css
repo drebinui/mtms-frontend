@@ -416,6 +416,83 @@ a:focus-visible {
 .header-logout {
   color: #59677c;
 }
+.catalog-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.catalog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.catalog-heading h1.ant-typography {
+  margin: 10px 0;
+  font-size: 30px;
+}
+.catalog-heading .ant-typography,
+.catalog-readonly {
+  margin-bottom: 0;
+}
+.catalog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 16px;
+}
+.catalog-filters > .ant-form-item {
+  flex: 1 1 150px;
+}
+.catalog-filter-actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 30px;
+  margin-bottom: 24px;
+}
+.catalog-record-id {
+  display: block;
+  font-family: monospace;
+  color: #59677c;
+  font-size: 10px;
+  margin-top: 4px;
+}
+.catalog-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 20px;
+}
+.catalog-form-grid .ant-input-number,
+.reference-select .ant-select {
+  width: 100%;
+}
+.catalog-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+.catalog-retry {
+  margin: 0 0 16px;
+}
+.reference-pagination {
+  padding: 12px 8px;
+  border-top: 1px solid #e5eaf1;
+}
+@media (max-width: 767px) {
+  .catalog-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .catalog-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .catalog-card .ant-card-body {
+    padding: 16px;
+  }
+  .catalog-filter-actions {
+    padding-top: 0;
+  }
+}
 .workspace-content {
   padding: 38px 40px 50px;
   max-width: 1600px;
@@ -608,7 +685,7 @@ a:focus-visible {
   .workspace-grid {
     gap: 20px;
   }
-  .header-logout > span:not(.anticon) {
+  .header-logout > span:not(.anticon):not(.ant-btn-icon) {
     display: none;
   }
   .access-content {

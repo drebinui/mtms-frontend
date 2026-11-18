@@ -7,3 +7,4 @@ export const authEndpoints = {
   logout: '/auth/logout',
   me: '/users/me',
 } as const;
+export const catalogEndpoints = { locations: '/locations', carriers: '/carriers' } as const;

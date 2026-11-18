@@ -47,6 +47,18 @@ export function createAppRouter() {
                     Component: (await import('../containers/workspace/WorkspaceContainer')).default,
                   }),
                 },
+                {
+                  path: routes.locations,
+                  lazy: async () => ({
+                    Component: (await import('../containers/catalog/LocationsContainer')).default,
+                  }),
+                },
+                {
+                  path: routes.carriers,
+                  lazy: async () => ({
+                    Component: (await import('../containers/catalog/CarriersContainer')).default,
+                  }),
+                },
               ],
             },
             {

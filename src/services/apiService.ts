@@ -41,7 +41,6 @@ export function createHttpClient(session: SessionTransport) {
       if (config && config.sessionGeneration !== session.getGeneration())
         throw new ApiError('SESSION_CHANGED');
       const normalized = normalizeApiError(error);
-      if (normalized.status === 403) await session.reconcile?.();
       if (normalized.status !== 401 || !config || config.authRetried || config.signal?.aborted)
         throw normalized;
       config.authRetried = true;

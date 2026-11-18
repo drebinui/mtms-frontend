@@ -5,7 +5,9 @@ import { createQueryClient } from './queries/queryClient';
 import { AppProviders } from './app/providers';
 import { createAppRouter } from './app/router';
 import { createAuthApi } from './services/authService';
-import { createPublicHttp } from './services/apiService';
+import { createHttpClient, createPublicHttp } from './services/apiService';
+import { createLocationsService } from './services/locationsService';
+import { createCarriersService } from './services/carriersService';
 import { SessionManager } from './services/sessionService';
 import { BrowserCoordinator } from './services/sessionCoordinator';
 
@@ -19,11 +21,13 @@ const manager = new SessionManager({
   },
 });
 const router = createAppRouter();
+const http = createHttpClient(manager);
+const catalogs = { locations: createLocationsService(http), carriers: createCarriersService(http) };
 const element = document.getElementById('root');
 if (!element) throw new Error('Application root is missing.');
 createRoot(element).render(
   <StrictMode>
-    <AppProviders manager={manager} queryClient={queryClient}>
+    <AppProviders manager={manager} queryClient={queryClient} catalogs={catalogs}>
       <RouterProvider router={router} />
     </AppProviders>
   </StrictMode>,
