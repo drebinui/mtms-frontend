@@ -1,4 +1,15 @@
 export default {
+  realtime: {
+    connecting: 'Connecting updates…',
+    subscribing: 'Subscribing to shipment…',
+    syncing: 'Updating shipment…',
+    live: 'Live updates connected',
+    offline: 'Live updates unavailable',
+    reconnect: 'Reconnect updates',
+    fallback: 'Use Refresh to load the latest shipment, legs and history.',
+    scope: 'Live updates apply to this open shipment.',
+    listScope: 'This list is not live. It refreshes when you return to this tab or use Refresh.',
+  },
   title: 'Shipments',
   eyebrow: 'TRANSPORT OPERATIONS',
   listDescription: 'Manage shipment drafts and review transport details.',

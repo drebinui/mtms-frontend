@@ -12,6 +12,9 @@ import { createShipmentsService } from './services/shipmentsService';
 import { createLegsService } from './services/legsService';
 import { SessionManager } from './services/sessionService';
 import { BrowserCoordinator } from './services/sessionCoordinator';
+import { ShipmentRealtime } from './realtime/shipmentRealtime';
+import { createShipmentSocket } from './realtime/socket';
+import { synchronizeShipmentQueries } from './queries/shipmentRealtimeQueries';
 
 const queryClient = createQueryClient();
 const manager = new SessionManager({
@@ -21,6 +24,12 @@ const manager = new SessionManager({
     void queryClient.cancelQueries();
     queryClient.clear();
   },
+});
+const realtime = new ShipmentRealtime({
+  session: manager,
+  createSocket: createShipmentSocket,
+  synchronize: (id, changes, generation) =>
+    synchronizeShipmentQueries(queryClient, manager, id, changes, generation),
 });
 const router = createAppRouter();
 const http = createHttpClient(manager);
@@ -37,6 +46,7 @@ createRoot(element).render(
       catalogs={catalogs}
       shipments={shipments}
       legs={legs}
+      realtime={realtime}
     >
       <RouterProvider router={router} />
     </AppProviders>

@@ -936,3 +936,9 @@ a:focus-visible {
     padding: 12px 0;
   }
 }
+
+.shipment-connection {
+  padding: 10px 0;
+  font-size: 13px;
+  color: #59677c;
+}

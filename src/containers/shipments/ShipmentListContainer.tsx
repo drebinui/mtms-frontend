@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router';
 import { useSession } from '../../hooks/useSession';
 import { useListFilters } from '../../hooks/useListFilters';
 import { useShipmentFormRules } from '../../hooks/useShipmentFormRules';
+import { useShipmentListVisibilityRefresh } from '../../queries/shipmentRealtimeQueries';
 import { useShipments } from '../../queries/shipmentQueries';
 import { useLocationLabels } from '../../queries/useLocationLabels';
 import { shipmentFiltersSchema } from '../../services/shipmentSchemas';
@@ -17,6 +18,7 @@ import { ShipmentFilters } from '../../components/shipments/ShipmentFilters';
 const defaults = { page: paginationDefaults.page, pageSize: paginationDefaults.pageSize };
 export default function ShipmentListContainer() {
   const { user } = useSession();
+  useShipmentListVisibilityRefresh();
   const navigate = useNavigate();
   const capabilities = capabilitiesFor(user);
   const { timeZone } = useTimeZone();

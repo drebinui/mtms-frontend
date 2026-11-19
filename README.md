@@ -1,8 +1,9 @@
 # MTMS Frontend
 
-Increments 1–4: the application shell, browser authentication, location/carrier
-catalogs, shipment drafts/details, leg planning, lifecycle actions and event history
-for the existing MTMS backend. Realtime and administration belong to later increments.
+Increments 1–5: the application shell, browser authentication, location/carrier
+catalogs, shipment drafts/details, leg planning, lifecycle actions, event history
+and shipment realtime for the existing MTMS backend. Administration and deployment
+belong to later increments.
 
 ## Architecture
 
@@ -79,8 +80,10 @@ The source tree contains no configured database URLs, real accounts or API secre
   fallback when unresolved. Dates use the selected display time zone.
 - `/users/me` runs after startup session restoration and when a hidden tab becomes
   visible. Ordinary window focus and HTTP 403 do not trigger identity requests.
-- No shipment Socket.IO connection yet. The session token/generation interfaces are
-  ready for the separately approved realtime increment.
+- An open shipment has an acknowledged Socket.IO subscription, scoped REST resync
+  on four events, token reauthentication and a connection indicator. Transport failure
+  retains manual REST refresh and bounded reconnect attempts. Lists refresh on tab
+  return or manually; they have no organization-wide live subscription.
 
 ## Session recovery
 
@@ -212,7 +215,8 @@ endpoint operations and session coordination. Queries own QueryClient configurat
 and keys; hooks contain other React logic. Interfaces hold shared/generated types;
 constants hold named paths, limits, timings and preferences. Shared retains dates,
 localization, navigation, permissions, theme and universal UI. Utils contains general
-helpers; realtime will be introduced in its separately approved increment.
+helpers. `src/realtime` owns the open-shipment connection and event batching;
+query synchronization remains in `src/queries`.
 
 Presentation does not access session/query state or call services. Shared controls
 receive values and callbacks from preference containers. Services remain independent
@@ -222,7 +226,8 @@ carrier, shipment and leg services. Services are constructed in `main.tsx` and i
 application provider. Auth uses public transport with explicit Bearer authorization
 for `/users/me`.
 
-See [Increment 4 report](docs/INCREMENT-4-REPORT.md),
+See [Increment 5 report](docs/INCREMENT-5-REPORT.md),
+[Increment 4 report](docs/INCREMENT-4-REPORT.md),
 [Increment 3 report](docs/INCREMENT-3-REPORT.md),
 [Increment 2 report](docs/INCREMENT-2-REPORT.md),
 [Increment 1 report](docs/INCREMENT-1-REPORT.md),
@@ -231,4 +236,4 @@ See [Increment 4 report](docs/INCREMENT-4-REPORT.md),
 [implementation roadmap](docs/MTMS-FRONTEND-IMPLEMENTATION-PLAN.md) and
 [repository instructions](AGENTS.md).
 
-Increment 5, backend extensions and DEV/PROD deployment require separate approval.
+Increment 6, backend extensions and DEV/PROD deployment require separate approval.

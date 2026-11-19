@@ -53,6 +53,7 @@ export function ShipmentListView({
           <span className="eyebrow">{t('eyebrow')}</span>
           <Typography.Title level={1}>{t('title')}</Typography.Title>
           <Typography.Paragraph>{t('listDescription')}</Typography.Paragraph>
+          <p className="shipment-reference-help">{t('realtime.listScope')}</p>
         </div>
         <Space wrap>
           <Button

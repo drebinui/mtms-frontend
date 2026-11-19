@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { useLocation, useParams } from 'react-router';
+import { useShipmentRealtime } from '../../hooks/useShipmentRealtime';
+import { useRefreshShipment } from '../../queries/shipmentRealtimeQueries';
+import { ShipmentConnection } from '../../components/shipments/ShipmentConnection';
 import { useSession } from '../../hooks/useSession';
 import { useShipment } from '../../queries/shipmentQueries';
 import { useLocationLabels } from '../../queries/useLocationLabels';
@@ -21,10 +24,13 @@ function ShipmentDetail({ id }: { id?: string }) {
   const { timeZone } = useTimeZone();
   const location = useLocation();
   const parsed = shipmentIdSchema.safeParse(id);
-  const query = useShipment(parsed.success ? parsed.data : null);
+  const shipmentId = parsed.success ? parsed.data : null;
+  const realtime = useShipmentRealtime(shipmentId);
+  const refresh = useRefreshShipment(shipmentId);
+  const query = useShipment(shipmentId, realtime.canRead);
   const error = query.error ? normalizeApiError(query.error) : null;
   const notFound = !parsed.success || error?.status === 404;
-  const shipment = notFound ? undefined : query.data;
+  const shipment = notFound || !realtime.canRead ? undefined : query.data;
   const locations = useLocationLabels(shipment?.organizationId ?? null);
   const [editing, setEditing] = useState<Shipment | null>(null);
   const [saved, setSaved] = useState(false);
@@ -50,15 +56,29 @@ function ShipmentDetail({ id }: { id?: string }) {
       shipment={shipment}
       locations={locations}
       timeZone={timeZone}
-      loading={query.isFetching}
+      loading={query.isFetching || (!!shipmentId && !realtime.canRead)}
       notFound={notFound}
       error={error}
       canEdit={canEdit}
       created={created}
       saved={saved}
       onRefresh={() => {
-        void query.refetch();
+        void refresh();
       }}
+      connection={
+        <ShipmentConnection
+          status={
+            realtime.status === 'live'
+              ? query.isError
+                ? 'offline'
+                : query.isFetching
+                  ? 'syncing'
+                  : 'live'
+              : realtime.status
+          }
+          onReconnect={realtime.retry}
+        />
+      }
       onEdit={() => {
         if (shipment && canEdit) {
           setSaved(false);

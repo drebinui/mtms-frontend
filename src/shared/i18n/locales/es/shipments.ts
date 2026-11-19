@@ -1,4 +1,16 @@
 export default {
+  realtime: {
+    connecting: 'Conectando actualizaciones…',
+    subscribing: 'Suscribiendo al envío…',
+    syncing: 'Actualizando envío…',
+    live: 'Actualizaciones en directo conectadas',
+    offline: 'Actualizaciones en directo no disponibles',
+    reconnect: 'Volver a conectar',
+    fallback: 'Use Actualizar para cargar el envío, las etapas y el historial actuales.',
+    scope: 'Las actualizaciones en directo se aplican a este envío abierto.',
+    listScope:
+      'Esta lista no se actualiza en directo. Se recarga al volver a la pestaña o al pulsar Actualizar.',
+  },
   title: 'Envíos',
   eyebrow: 'OPERACIONES DE TRANSPORTE',
   listDescription: 'Gestione borradores de envíos y consulte los detalles del transporte.',

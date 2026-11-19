@@ -29,6 +29,7 @@ const databaseName = 'mtms_frontend_e2e_test';
 const postgresUser = 'frontend_e2e';
 let database;
 let server;
+let realtime;
 let containerAttempted = false;
 let stopping = false;
 let shutdownRequested = false;
@@ -42,6 +43,10 @@ async function cleanup() {
   if (stopping) return;
   stopping = true;
   try {
+    if (realtime) {
+      await realtime.close();
+      realtime = undefined;
+    }
     if (server) {
       server.closeAllConnections();
       await new Promise((done) => server.close(done));
@@ -314,6 +319,13 @@ async function start() {
     APP_ENV: 'local',
   });
   const service = new AuthService(database, 'frontend-e2e-access-secret-is-synthetic-only');
+  const { createShipmentSockets } = source('websocket/shipment-sockets.ts');
+  const { findShipment } = source('modules/shipments/shipments.repository.ts');
+  realtime = createShipmentSockets({
+    auth: service,
+    logger,
+    hasShipment: async (scope, id) => Boolean(await findShipment(database, scope, id)),
+  });
   const app = createApp(
     logger,
     async () => {
@@ -329,11 +341,12 @@ async function start() {
       users: new UsersService(database),
       locations: new LocationsService(database),
       carriers: new CarriersService(database),
-      shipments: new ShipmentsService(database),
-      shipmentLegs: new ShipmentLegsService(database),
+      shipments: new ShipmentsService(database, realtime.publish),
+      shipmentLegs: new ShipmentLegsService(database, realtime.publish),
     },
   );
   server = createServer(app);
+  realtime.attach(server);
   startupStage = 'binding loopback HTTP server';
   await new Promise((done, reject) => {
     server.once('error', reject);

@@ -17,10 +17,10 @@ export function useShipments(params: ShipmentFilters | null) {
     queryFn: params ? ({ signal }) => service.list(params, signal) : skipToken,
   });
 }
-export function useShipment(id: string | null) {
+export function useShipment(id: string | null, ready = true) {
   const service = useShipmentsService();
   return useQuery({
-    ...usePrivateQueryKey('shipments', 'detail', id ? { id } : null),
+    ...usePrivateQueryKey('shipments', 'detail', id && ready ? { id } : null),
     queryFn: id ? ({ signal }) => service.get(id, signal) : skipToken,
   });
 }

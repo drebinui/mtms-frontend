@@ -122,6 +122,9 @@ Done when ROAD → AIR → ROAD can progress through valid statuses to completed
 
 ### Increment 5 — Realtime
 
+Implemented on 2026-11-19. See [`INCREMENT-5-REPORT.md`](INCREMENT-5-REPORT.md) for
+delivered behavior, verification and remaining delivery limitations.
+
 Tasks: one Socket.IO client per active tab; auth via `auth.accessToken`; subscribe to visible shipment, await acknowledgement, then REST refetch; invalidate relevant query keys on four events (`shipment:updated`, `shipment:status_changed`, `leg:updated`, `leg:status_changed`); reconnect/re-auth on token refresh; coalesce duplicate invalidations; unsubscribe on navigation/logout. Provide REST fallback and clear connection indicator.
 
 Done when two sessions converge on confirmed changes, reconnect resynchronizes, and no UI claims that the entire shipment list is live. Socket events never replace REST source of truth.

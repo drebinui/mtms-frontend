@@ -1,4 +1,16 @@
 export default {
+  realtime: {
+    connecting: 'Verbindung wird hergestellt…',
+    subscribing: 'Sendung wird abonniert…',
+    syncing: 'Sendung wird aktualisiert…',
+    live: 'Live-Aktualisierung verbunden',
+    offline: 'Live-Aktualisierung nicht verfügbar',
+    reconnect: 'Erneut verbinden',
+    fallback: 'Mit Aktualisieren laden Sie Sendung, Etappen und Verlauf neu.',
+    scope: 'Live-Aktualisierungen gelten für diese geöffnete Sendung.',
+    listScope:
+      'Diese Liste ist nicht live. Sie wird bei Rückkehr zum Tab oder mit Aktualisieren neu geladen.',
+  },
   title: 'Sendungen',
   eyebrow: 'TRANSPORTABWICKLUNG',
   listDescription: 'Sendungsentwürfe verwalten und Transportdetails einsehen.',

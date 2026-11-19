@@ -23,6 +23,7 @@ interface Props {
   saved: boolean;
   editor: ReactNode;
   operations: ReactNode;
+  connection: ReactNode;
   onEdit: () => void;
   onRefresh: () => void;
 }
@@ -38,6 +39,7 @@ export function ShipmentDetailView({
   saved,
   editor,
   operations,
+  connection,
   onEdit,
   onRefresh,
 }: Props) {
@@ -101,6 +103,7 @@ export function ShipmentDetailView({
           )}
         </Space>
       </div>
+      {connection}
       {!canEdit && <p className="catalog-readonly">{t('readOnly')}</p>}
       {created && <Alert type="success" showIcon message={t('created')} />}
       {saved && <Alert type="success" showIcon message={t('saved')} />}
