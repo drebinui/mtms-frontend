@@ -113,6 +113,9 @@ Done when saved drafts survive reload, tenant isolation is respected, and no UI 
 
 ### Increment 4 — Legs, route and lifecycle
 
+Implemented on 2026-11-19. See [`INCREMENT-4-REPORT.md`](INCREMENT-4-REPORT.md) for
+delivered behavior, verification and remaining backend dependencies.
+
 Tasks: ROAD/AIR sequential leg creation/editing; carrier assignment with mode checks; planned/actual dates; textual route visualization; explicit shipment and leg transition commands; cancellation confirmations; paginated event history. The backend's route constraints are authoritative. Do not offer drag-and-drop reorder after planning. Shipment creation and leg creation are non-atomic; preserve partial progress on failure.
 
 Done when ROAD → AIR → ROAD can progress through valid statuses to completed shipment; disconnected routes, invalid chronology, mismatched carriers, invalid status jumps and premature completion fail safely; form drafts remain intact on errors.

@@ -11,4 +11,10 @@ export const catalogEndpoints = { locations: '/locations', carriers: '/carriers'
 export const shipmentEndpoints = {
   list: '/shipments',
   detail: (id: string) => `/shipments/${encodeURIComponent(id)}`,
+  events: (id: string) => `/shipments/${encodeURIComponent(id)}/events`,
+} as const;
+export const legEndpoints = {
+  list: (shipmentId: string) => `/shipments/${encodeURIComponent(shipmentId)}/legs`,
+  detail: (id: string) => `/legs/${encodeURIComponent(id)}`,
+  events: (id: string) => `/legs/${encodeURIComponent(id)}/events`,
 } as const;

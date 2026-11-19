@@ -30,6 +30,24 @@ export type ShipmentFilters = NonNullable<paths['/shipments']['get']['parameters
 export type ShipmentList =
   paths['/shipments']['get']['responses'][200]['content']['application/json']['data'];
 
+export type Leg = components['schemas']['ShipmentLeg'];
+export type LegStatus = components['schemas']['LegStatus'];
+export type CreateLeg = components['schemas']['CreateShipmentLeg'];
+export type LegPatch = Omit<components['schemas']['UpdateShipmentLeg'], 'status'>;
+export type LegCommand = components['schemas']['LegEventCommand'];
+export type LegFilters = NonNullable<
+  paths['/shipments/{shipmentId}/legs']['get']['parameters']['query']
+>;
+export type LegList =
+  paths['/shipments/{shipmentId}/legs']['get']['responses'][200]['content']['application/json']['data'];
+export type ShipmentEvent = components['schemas']['ShipmentEvent'];
+export type EventType = components['schemas']['ShipmentEventType'];
+export type EventFilters = NonNullable<
+  paths['/shipments/{id}/events']['get']['parameters']['query']
+>;
+export type EventList =
+  paths['/shipments/{id}/events']['get']['responses'][200]['content']['application/json']['data'];
+
 export interface ApiErrorInfo {
   code: string;
   status: number | null;

@@ -1,9 +1,14 @@
+import operations from './operations';
 import catalog from './catalog';
 import shipments from './shipments';
 export default {
+  operations,
   catalog,
   shipments,
   common: {
+    utcDateEntry: 'Enter date and time in UTC.',
+    utcDatePlaceholder: 'YYYY-MM-DD HH:mm:ss (UTC)',
+
     brand: 'MTMS',
     skipContent: 'Skip to content',
     product: 'Multimodal Transport Management',
@@ -135,6 +140,13 @@ export default {
     hidePassword: 'Hide password',
   },
   validation: {
+    sequence: 'Enter an integer from 1 to 2147483647.',
+    sequenceTaken: 'This sequence number is already in use.',
+    instant: 'Enter a valid date and time in UTC.',
+    chronology: 'Arrival cannot precede departure.',
+    carrierId: 'Select a valid carrier.',
+    carrierMode: 'The carrier must match the transport mode.',
+
     locationId: 'Select a valid location.',
     uuid: 'Enter a valid organization UUID.',
     countryCode: 'Use a two-letter country code.',

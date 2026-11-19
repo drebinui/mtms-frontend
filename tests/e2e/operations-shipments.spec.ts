@@ -203,8 +203,9 @@ test.describe('real isolated shipment operations', () => {
 
   test('uses the selected organization for global creation and the shipment owner for editing', async ({
     page,
+    browserName,
   }) => {
-    test.setTimeout(75_000);
+    test.setTimeout(browserName === 'webkit' ? 150_000 : 75_000);
     await login(page, 'global');
     await page.goto('/shipments?organizationId=' + fixtureOrganizations.south);
     await expect(page.getByRole('link', { name: 'SOUTH-REF-001', exact: true })).toBeVisible();
@@ -253,7 +254,9 @@ test.describe('real isolated shipment operations', () => {
   }) => {
     await login(page, 'dispatcher');
     await page.goto(`/shipments/${fixtureShipmentIds.completed}`);
-    await expect(page.getByText('Completed', { exact: true })).toBeVisible();
+    await expect(
+      page.locator('.catalog-heading').getByText('Completed', { exact: true }),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Edit metadata', exact: true }).click();
     const modal = page.getByRole('dialog');
     await expect(modal.getByRole('combobox', { name: 'Status', exact: true })).toHaveCount(0);

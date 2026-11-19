@@ -22,6 +22,7 @@ interface Props {
   created: boolean;
   saved: boolean;
   editor: ReactNode;
+  operations: ReactNode;
   onEdit: () => void;
   onRefresh: () => void;
 }
@@ -36,6 +37,7 @@ export function ShipmentDetailView({
   created,
   saved,
   editor,
+  operations,
   onEdit,
   onRefresh,
 }: Props) {
@@ -170,6 +172,7 @@ export function ShipmentDetailView({
           <p className="shipment-reference-help">{t('referenceHelp')}</p>
         )}
       </Card>
+      {operations}
       {editor}
     </section>
   );

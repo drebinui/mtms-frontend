@@ -20,6 +20,8 @@ import { CatalogContext } from './catalogContext';
 import type { CatalogServices } from '../interfaces/catalog';
 import type { ShipmentsService } from '../interfaces/shipments';
 import { ShipmentsContext } from './shipmentsContext';
+import { LegsContext } from './legsContext';
+import type { LegsService } from '../interfaces/operations';
 import '../shared/theme/global.css';
 
 const antLocales = { en: enUS, de: deDE, es: esES, ru: ruRU };
@@ -41,12 +43,14 @@ export function AppProviders({
   queryClient,
   catalogs,
   shipments,
+  legs,
 }: {
   children: ReactNode;
   manager: SessionManager;
   queryClient: QueryClient;
   catalogs: CatalogServices;
   shipments: ShipmentsService;
+  legs: LegsService;
 }) {
   return (
     <I18nextProvider i18n={i18n}>
@@ -55,7 +59,9 @@ export function AppProviders({
           <QueryClientProvider client={queryClient}>
             <CatalogContext.Provider value={catalogs}>
               <ShipmentsContext.Provider value={shipments}>
-                <SessionProvider manager={manager}>{children}</SessionProvider>
+                <LegsContext.Provider value={legs}>
+                  <SessionProvider manager={manager}>{children}</SessionProvider>
+                </LegsContext.Provider>
               </ShipmentsContext.Provider>
             </CatalogContext.Provider>
           </QueryClientProvider>

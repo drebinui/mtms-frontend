@@ -9,6 +9,7 @@ import { createHttpClient, createPublicHttp } from './services/apiService';
 import { createLocationsService } from './services/locationsService';
 import { createCarriersService } from './services/carriersService';
 import { createShipmentsService } from './services/shipmentsService';
+import { createLegsService } from './services/legsService';
 import { SessionManager } from './services/sessionService';
 import { BrowserCoordinator } from './services/sessionCoordinator';
 
@@ -25,6 +26,7 @@ const router = createAppRouter();
 const http = createHttpClient(manager);
 const catalogs = { locations: createLocationsService(http), carriers: createCarriersService(http) };
 const shipments = createShipmentsService(http);
+const legs = createLegsService(http);
 const element = document.getElementById('root');
 if (!element) throw new Error('Application root is missing.');
 createRoot(element).render(
@@ -34,6 +36,7 @@ createRoot(element).render(
       queryClient={queryClient}
       catalogs={catalogs}
       shipments={shipments}
+      legs={legs}
     >
       <RouterProvider router={router} />
     </AppProviders>

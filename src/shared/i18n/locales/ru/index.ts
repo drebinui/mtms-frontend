@@ -1,9 +1,14 @@
+import operations from './operations';
 import catalog from './catalog';
 import shipments from './shipments';
 export default {
+  operations,
   catalog,
   shipments,
   common: {
+    utcDateEntry: 'Введите дату и время в UTC.',
+    utcDatePlaceholder: 'YYYY-MM-DD HH:mm:ss (UTC)',
+
     brand: 'MTMS',
     skipContent: 'Перейти к содержимому',
     product: 'Управление мультимодальными перевозками',
@@ -133,6 +138,13 @@ export default {
     hidePassword: 'Скрыть пароль',
   },
   validation: {
+    sequence: 'Введите целое число от 1 до 2147483647.',
+    sequenceTaken: 'Этот номер уже занят.',
+    instant: 'Введите корректную дату и время в UTC.',
+    chronology: 'Прибытие не может быть раньше отправления.',
+    carrierId: 'Выберите корректного перевозчика.',
+    carrierMode: 'Вид транспорта перевозчика должен совпадать с этапом.',
+
     locationId: 'Выберите корректную локацию.',
     uuid: 'Введите корректный UUID организации.',
     countryCode: 'Используйте двухбуквенный код страны.',

@@ -9,6 +9,7 @@ import { capabilitiesFor } from '../../shared/permissions';
 import { useTimeZone } from '../../shared/dates/time-zone';
 import type { Shipment } from '../../interfaces/api';
 import { ShipmentDetailView } from '../../components/shipments/ShipmentDetailView';
+import { ShipmentOperationsContainer } from '../operations/ShipmentOperationsContainer';
 import { ShipmentEditContainer } from './ShipmentEditContainer';
 
 export default function ShipmentDetailContainer() {
@@ -64,6 +65,9 @@ function ShipmentDetail({ id }: { id?: string }) {
           setEditing(shipment);
         }
       }}
+      operations={
+        shipment && <ShipmentOperationsContainer shipment={shipment} timeZone={timeZone} />
+      }
       editor={
         editing &&
         canEdit && (

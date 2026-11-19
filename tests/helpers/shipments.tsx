@@ -1,6 +1,9 @@
 import { Route, Routes } from 'react-router';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
+import { LegsContext } from '../../src/app/legsContext';
+import type { LegsService } from '../../src/interfaces/operations';
+import { legsService } from './operations';
 import { ShipmentsContext } from '../../src/app/shipmentsContext';
 import type { Shipment, User } from '../../src/interfaces/api';
 import type { CatalogServices } from '../../src/interfaces/catalog';
@@ -61,6 +64,17 @@ export function shipmentsService(): ShipmentsService {
       records.unshift(record);
       return record;
     }),
+    transition: vi.fn(async (id, status) => {
+      const index = records.findIndex((record) => record.id === id);
+      if (index < 0) throw new ApiError('NOT_FOUND', 404);
+      const updated = { ...records[index]!, status, updatedAt: '2026-02-01T00:00:00Z' };
+      records[index] = updated;
+      return updated;
+    }),
+    events: vi.fn(async (_id, { page = 1, pageSize = 20 }) => ({
+      events: [],
+      pagination: { page, pageSize, total: 0, totalPages: 0 },
+    })),
     update: vi.fn(async (id, input) => {
       const index = records.findIndex((record) => record.id === id);
       if (index < 0) throw new ApiError('NOT_FOUND', 404);
@@ -77,20 +91,24 @@ export async function renderShipments(
     service?: ShipmentsService;
     catalogs?: CatalogServices;
     extra?: ReactNode;
+    legs?: LegsService;
   } = {},
 ) {
   const service = options.service ?? shipmentsService();
+  const legs = options.legs ?? legsService();
   const view = await renderCatalog(
     <ShipmentsContext.Provider value={service}>
-      <Routes>
-        <Route path="/shipments" element={<ShipmentListContainer />} />
-        <Route path="/shipments/new" element={<ShipmentCreateContainer />} />
-        <Route path="/shipments/:id" element={<ShipmentDetailContainer />} />
-        <Route path="/forbidden" element={<StatusContainer kind="forbidden" />} />
-      </Routes>
+      <LegsContext.Provider value={legs}>
+        <Routes>
+          <Route path="/shipments" element={<ShipmentListContainer />} />
+          <Route path="/shipments/new" element={<ShipmentCreateContainer />} />
+          <Route path="/shipments/:id" element={<ShipmentDetailContainer />} />
+          <Route path="/forbidden" element={<StatusContainer kind="forbidden" />} />
+        </Routes>
+      </LegsContext.Provider>
       {options.extra}
     </ShipmentsContext.Provider>,
     { user: options.user, path: options.path ?? '/shipments', services: options.catalogs },
   );
-  return { ...view, service };
+  return { ...view, service, legs };
 }

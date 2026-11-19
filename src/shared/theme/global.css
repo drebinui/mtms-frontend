@@ -885,3 +885,54 @@ a:focus-visible {
     gap: 0;
   }
 }
+
+.operations-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.route-overview {
+  display: flex;
+  gap: 16px;
+  list-style: none;
+  padding: 12px 0;
+  margin: 12px 0;
+  overflow-x: auto;
+}
+.route-overview > li {
+  flex: 0 0 240px;
+  border: 1px solid #e5eaf1;
+  border-radius: 7px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.route-overview > li > div {
+  margin-top: 10px;
+}
+.utc-date-input .ant-picker {
+  width: 100%;
+}
+.utc-date-input small {
+  display: block;
+  margin-top: 5px;
+  color: #59677c;
+}
+.history-change {
+  overflow-wrap: anywhere;
+}
+.operations-panel > .ant-card {
+  min-width: 0;
+}
+.operations-panel .ant-card-head {
+  flex-wrap: wrap;
+}
+@media (max-width: 767px) {
+  .operations-panel .ant-card-body {
+    padding: 16px;
+  }
+  .operations-panel .ant-card-head-wrapper {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 0;
+  }
+}

@@ -308,6 +308,7 @@ async function start() {
   const { LocationsService } = source('modules/locations/locations.service.ts');
   const { CarriersService } = source('modules/carriers/carriers.service.ts');
   const { ShipmentsService } = source('modules/shipments/shipments.service.ts');
+  const { ShipmentLegsService } = source('modules/shipment-legs/shipment-legs.service.ts');
   const logger = source('logging/logger.ts').createLogger({
     LOG_LEVEL: 'silent',
     APP_ENV: 'local',
@@ -329,6 +330,7 @@ async function start() {
       locations: new LocationsService(database),
       carriers: new CarriersService(database),
       shipments: new ShipmentsService(database),
+      shipmentLegs: new ShipmentLegsService(database),
     },
   );
   server = createServer(app);
