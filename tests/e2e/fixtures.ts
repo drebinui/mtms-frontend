@@ -1,5 +1,10 @@
 /** Synthetic credentials used only inside a newly created disposable E2E database. */
 export const fixturePassword = 'Frontend E2E synthetic password only';
+export const fixtureProxyNetwork = {
+  subnet: '172.30.89.0/29',
+  caddyAddress: '172.30.89.2',
+  frontendAddress: '172.30.89.3',
+} as const;
 
 export const fixtureOrganizations = {
   north: '11111111-1111-4111-8111-111111111111',

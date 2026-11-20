@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { isIPv4 } from 'node:net';
 
 // This harness never loads .env, starts the configured backend server, or accesses
 // the operator's database. Only its uniquely labelled disposable container is removed.
@@ -20,6 +21,7 @@ const {
   fixtureAccounts,
   fixtureLocationIds,
   fixtureShipmentIds,
+  fixtureProxyNetwork,
 } = requireTs(resolve(root, 'tests/e2e/fixtures.ts'), import.meta.url);
 const runId = randomUUID();
 const containerName = `mtms-frontend-e2e-${runId}`;
@@ -82,6 +84,14 @@ async function cleanup() {
 }
 
 async function start() {
+  const secureCookie = process.env.MTMS_E2E_SECURE_COOKIE === '1';
+  const host = process.env.MTMS_E2E_BACKEND_HOST || '127.0.0.1';
+  if (
+    !isIPv4(host) ||
+    (host !== '127.0.0.1' &&
+      (!secureCookie || !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)))
+  )
+    throw new Error('E2E backend must bind to loopback or the private Docker bridge.');
   const port = Number(process.env.MTMS_E2E_BACKEND_PORT || '3010');
   if (!Number.isInteger(port) || port < 1024 || port > 65535)
     throw new Error('Invalid E2E backend port.');
@@ -347,7 +357,7 @@ async function start() {
         return false;
       }
     },
-    { service, secureCookie: false },
+    { service, secureCookie },
     {
       users: new UsersService(database),
       locations: new LocationsService(database),
@@ -355,15 +365,18 @@ async function start() {
       shipments: new ShipmentsService(database, realtime.publish),
       shipmentLegs: new ShipmentLegsService(database, realtime.publish),
     },
+    secureCookie
+      ? [process.platform === 'linux' ? fixtureProxyNetwork.caddyAddress : '127.0.0.1']
+      : [],
   );
   server = createServer(app);
   realtime.attach(server);
   startupStage = 'binding loopback HTTP server';
   await new Promise((done, reject) => {
     server.once('error', reject);
-    server.listen(port, '127.0.0.1', done);
+    server.listen(port, host, done);
   });
-  console.log(`Disposable real backend ready at http://127.0.0.1:${port}/health`);
+  console.log(`Disposable real backend ready at http://${host}:${port}/health`);
 }
 
 const startup = start();

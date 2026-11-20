@@ -23,6 +23,7 @@
     "api:check": "node scripts/check-api-contract.mjs",
     "test:browsers:install": "PLAYWRIGHT_BROWSERS_PATH=0 playwright install chromium firefox webkit",
     "test:e2e:all": "node scripts/run-browser-suite.mjs",
+    "test:image": "node scripts/test-image.mjs",
     "setup:tools": "npm ci --prefix tools/dev-tools"
   },
   "dependencies": {

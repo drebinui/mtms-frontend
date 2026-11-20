@@ -1,0 +1,45 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	root * /srv/site
+	encode zstd gzip
+	header X-Content-Type-Options nosniff
+	header Cache-Control "no-cache"
+
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	# The edge owns these routes. Never turn a misrouted API call into SPA HTML.
+	@backend path /api /api/* /socket.io /socket.io/*
+	handle @backend {
+		header Cache-Control "no-store"
+		respond "Backend routing is required." 404
+	}
+
+	handle /assets/* {
+		root * /srv
+		route {
+			try_files /site{path} /retained{path}
+			header Cache-Control "public, max-age=31536000, immutable" {
+				match status 2xx
+			}
+			file_server
+		}
+	}
+
+	# File-like paths must fail as files, including missing JS outside /assets.
+	@file path_regexp file \.[a-zA-Z0-9]+$
+	handle @file {
+		file_server
+	}
+
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}

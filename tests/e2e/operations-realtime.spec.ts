@@ -78,11 +78,13 @@ test('two independent sessions converge through all four events and keep an unsa
   page,
   browser,
   request,
+  baseURL,
+  ignoreHTTPSErrors,
 }) => {
   test.setTimeout(180000);
   const headers = await actor(request);
   const shipment = await create(request, headers);
-  const second = await browser.newContext({ baseURL: 'http://127.0.0.1:4173' });
+  const second = await browser.newContext({ baseURL, ignoreHTTPSErrors });
   const operator = await second.newPage();
   try {
     await login(page);

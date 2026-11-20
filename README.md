@@ -3,7 +3,8 @@
 Increments 1–6: the application shell, browser authentication, location/carrier
 catalogs, shipment drafts/details, leg planning, lifecycle actions, event history
 and shipment realtime, user administration and profiles for the existing MTMS
-backend. Deployment belongs to a later increment.
+backend. Increment 7 adds CI, a production image and the DEV deployment procedure;
+see the [release report](docs/INCREMENT-7-REPORT.md) for acceptance status.
 
 ## Architecture
 
@@ -92,6 +93,10 @@ The source tree contains no configured database URLs, real accounts or API secre
 - `/profile` shows the current session identity and logout for every role. Opening
   it does not add a `/users/me` request. Creation passwords stay in transient form
   state and requests, outside TanStack Query's query and mutation caches.
+- Release tooling builds one non-root production image, tests it behind Caddy HTTPS
+  in CI and publishes the checked artifact to GHCR. The DEV installer verifies the
+  backend revision, saves configuration and restores the previous frontend/proxy
+  on failure. A persistent volume retains hashed assets for open tabs.
 
 ## Session recovery
 
@@ -120,6 +125,7 @@ The reviewed OpenAPI 3.1 snapshot and backend commit/SHA-256 provenance are in
 ```bash
 npm run api:generate
 npm run api:check
+npm run test:image # after building/tagging mtms-frontend:ci
 MTMS_OPENAPI_PATH=../mtms-backend/docs/openapi.yaml npm run api:check
 ```
 
@@ -148,6 +154,7 @@ patches, concurrent refetch/drafts, paginated reference selection, full route lo
 leg commands, completion gates, UTC/DST dates, event metadata, tenant-scoped user
 administration, explicit global creation ownership and read-only profiles.
 TypeScript checks the application, tests and Node configuration separately.
+Operational deployment tests live in `tests/ops` and use the Node TypeScript project.
 
 For production-preview browser tests:
 
@@ -159,6 +166,9 @@ npm run test:e2e:all
 ```
 
 `test:e2e` runs Chromium; `test:e2e:all` runs Chromium, Firefox and WebKit sequentially.
+Set `MTMS_E2E_CONTAINER_IMAGE=mtms-frontend:ci` to run against the production image and
+the real Caddy HTTPS proxy rather than Vite preview. This mode uses Secure cookies
+and loopback port 8443. See [CI](docs/CI.md) and [DEV deployment](docs/DEPLOYMENT.md).
 Each engine gets a fresh real backend process and disposable PostgreSQL 18 container,
 so the backend's actual per-process auth rate limits remain active. Existing backend
 source/dependencies are loaded read-only through its installed `tsx`; set
@@ -235,7 +245,8 @@ carrier, shipment, leg and user services. Services are constructed in `main.tsx`
 application provider. Auth uses public transport with explicit Bearer authorization
 for `/users/me`.
 
-See [Increment 6 report](docs/INCREMENT-6-REPORT.md),
+See [Increment 7 report](docs/INCREMENT-7-REPORT.md),
+[Increment 6 report](docs/INCREMENT-6-REPORT.md),
 [Increment 5 report](docs/INCREMENT-5-REPORT.md),
 [Increment 4 report](docs/INCREMENT-4-REPORT.md),
 [Increment 3 report](docs/INCREMENT-3-REPORT.md),
@@ -246,4 +257,4 @@ See [Increment 6 report](docs/INCREMENT-6-REPORT.md),
 [implementation roadmap](docs/MTMS-FRONTEND-IMPLEMENTATION-PLAN.md) and
 [repository instructions](AGENTS.md).
 
-Increment 7, backend extensions and DEV/PROD deployment require separate approval.
+Increment 8, backend extensions and PROD deployment require separate approval.

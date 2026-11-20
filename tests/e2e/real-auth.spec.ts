@@ -84,7 +84,7 @@ test.describe('real isolated backend sessions', () => {
     expect(cookie?.httpOnly).toBe(true);
     expect(cookie?.sameSite).toBe('Strict');
     expect(cookie?.path).toBe('/api/v1/auth');
-    expect(cookie?.secure).toBe(false); // LOCAL harness only; HTTPS acceptance remains separate.
+    expect(cookie?.secure).toBe(!!process.env.MTMS_E2E_CONTAINER_IMAGE);
 
     const refreshResponse = page.waitForResponse(
       (response) =>

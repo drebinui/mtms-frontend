@@ -6,7 +6,11 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     maxWorkers: 2,
-    include: ['tests/unit/**/*.test.{ts,tsx}', 'tests/integration/**/*.test.{ts,tsx}'],
+    include: [
+      'tests/unit/**/*.test.{ts,tsx}',
+      'tests/integration/**/*.test.{ts,tsx}',
+      'tests/ops/**/*.test.ts',
+    ],
     setupFiles: ['tests/helpers/setup.ts'],
     restoreMocks: true,
     clearMocks: true,

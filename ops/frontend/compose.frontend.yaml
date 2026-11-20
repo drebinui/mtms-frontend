@@ -1,0 +1,22 @@
+# Apply after the existing backend compose.dev.yaml and compose.https.yaml.
+services:
+  frontend:
+    image: ${FRONTEND_IMAGE:?Set FRONTEND_IMAGE to the checked GHCR digest}
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 192m
+    volumes:
+      - frontend_assets:/srv/retained
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    networks: [proxy]
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+volumes:
+  frontend_assets:
