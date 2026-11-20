@@ -15,7 +15,7 @@ const backendHost =
     : '127.0.0.1';
 if (!isIPv4(backendHost)) throw new Error('Invalid Docker bridge gateway.');
 
-// One engine per invocation keeps the real backend's per-process auth rate limits meaningful.
+// The suite runner invokes one file/project at a time, each with fresh real services.
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: false,

@@ -97,6 +97,8 @@ The source tree contains no configured database URLs, real accounts or API secre
   in CI and publishes the checked artifact to GHCR. The DEV installer verifies the
   backend revision, saves configuration and restores the previous frontend/proxy
   on failure. A persistent volume retains hashed assets for open tabs.
+  After one-time server setup, `sudo mtms-deploy-frontend` installs the latest checked
+  DEV image without manually copying its digest; see the deployment runbook.
 
 ## Session recovery
 
@@ -169,11 +171,16 @@ npm run test:e2e:all
 Set `MTMS_E2E_CONTAINER_IMAGE=mtms-frontend:ci` to run against the production image and
 the real Caddy HTTPS proxy rather than Vite preview. This mode uses Secure cookies
 and loopback port 8443. See [CI](docs/CI.md) and [DEV deployment](docs/DEPLOYMENT.md).
-Each engine gets a fresh real backend process and disposable PostgreSQL 18 container,
+Each spec file in each engine gets a fresh real backend process and disposable PostgreSQL 18 container,
 so the backend's actual per-process auth rate limits remain active. Existing backend
 source/dependencies are loaded read-only through its installed `tsx`; set
 `MTMS_BACKEND_DIR` if that checkout is elsewhere. No `.env` from the backend is loaded,
 no backend build is written, and no configured LOCAL/DEV/PROD database is used.
+
+Use `node scripts/run-browser-suite.mjs firefox` (or `webkit`/`chromium`) for a complete
+single-engine suite. Its separate invocations prevent earlier files from exhausting
+the real login limit for later ones. For a focused test, invoke Playwright directly
+with an explicit spec file and project.
 
 The harness creates only its own uniquely named/labelled loopback-only container,
 applies the existing auth, reference and shipment migrations there, and removes that container on shutdown.

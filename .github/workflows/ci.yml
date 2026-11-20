@@ -121,7 +121,7 @@ jobs:
         env:
           PLAYWRIGHT_BROWSERS_PATH: '0'
       - name: Run real-backend journeys through the production HTTPS proxy
-        run: npx playwright test --project=${{ matrix.browser }}
+        run: node scripts/run-browser-suite.mjs ${{ matrix.browser }}
         env:
           PLAYWRIGHT_BROWSERS_PATH: '0'
           MTMS_E2E_CONTAINER_IMAGE: mtms-frontend:ci
@@ -165,7 +165,8 @@ jobs:
             printf '### Checked frontend image\n\n'
             printf 'Commit: %s\n\n' "$GITHUB_SHA"
             printf 'FRONTEND_IMAGE=%s@%s\n\n' "$image" "$digest"
-            printf '\nDEV deployment remains an explicit operation. See docs/DEPLOYMENT.md.\n'
+            printf '\nDeploy on the configured DEV server: sudo mtms-deploy-frontend\n'
+            printf '\nSee docs/DEPLOYMENT.md for one-time command installation.\n'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Log out
         if: always()

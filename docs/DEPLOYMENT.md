@@ -26,7 +26,43 @@ The current backend installation uses a dedicated `proxy` network and trusts onl
 existing Caddy address. The overlay attaches frontend to that same network without
 changing its subnet, trusted proxy IP or backend configuration.
 
-## Install or update
+## Install the server command once
+
+The server command resolves the successfully published `:dev` channel once to an
+immutable digest and passes that reference to the existing installer. Root Docker
+must have private GHCR read access and the Buildx plugin. The command uses Node from
+the already installed backend image for JSON parsing; no host Node.js or jq is needed.
+
+From the frontend checkout on the Mac:
+
+```bash
+ssh -i ~/.ssh/basic_ed25519 andrei@2.29.195.177 \
+  'mkdir -p /opt/mtms-dev/releases/frontend-command'
+scp -i ~/.ssh/basic_ed25519 ops/frontend/setup-command.sh \
+  ops/frontend/mtms-deploy-frontend.sh ops/frontend/install.sh \
+  ops/frontend/compose.frontend.yaml ops/frontend/Caddyfile.edge \
+  andrei@2.29.195.177:/opt/mtms-dev/releases/frontend-command/
+ssh -t -i ~/.ssh/basic_ed25519 andrei@2.29.195.177 \
+  'sudo bash /opt/mtms-dev/releases/frontend-command/setup-command.sh'
+```
+
+Setup installs root-owned deployment tools in `/usr/local/lib/mtms-frontend` and the
+command in `/usr/local/sbin/mtms-deploy-frontend`. It does not deploy an application.
+After CI publishes a checked image, run on the server:
+
+```bash
+sudo mtms-deploy-frontend
+```
+
+The command takes no arguments. A registry failure or invalid digest stops before
+deployment changes. The installer rereads the current backend under the shared lock,
+checks compatibility, saves configuration and applies the pinned frontend with the
+existing rollback behavior. A later tag update cannot change the selected image.
+Backend/database services are not restarted or migrated. Updating the deployment
+scripts or proxy templates themselves requires repeating setup with the reviewed
+files; pulling an application image does not replace those root-owned tools.
+
+## Install a specific digest or roll back
 
 From the frontend checkout, copy the reviewed scripts/configuration into a release
 directory owned by the SSH operator. Replace `RELEASE` with the source commit and

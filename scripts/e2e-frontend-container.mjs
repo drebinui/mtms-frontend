@@ -15,12 +15,15 @@ if (!image || !/^[a-zA-Z0-9][a-zA-Z0-9._/:@-]+$/.test(image))
   throw new Error('A checked local frontend image is required.');
 const temporary = await mkdtemp(join(tmpdir(), prefix));
 let stopping = false;
+let cleanupPromise;
 let monitor;
 async function docker(args) {
   return execute('docker', args, { timeout: 30000, maxBuffer: 1024 * 1024 });
 }
-async function cleanup() {
-  if (stopping) return;
+function cleanup() {
+  return (cleanupPromise ??= stop());
+}
+async function stop() {
   stopping = true;
   clearInterval(monitor);
   // Names include our UUID. Check ownership before removing even these resources.
@@ -138,6 +141,9 @@ async function start() {
           throw new Error('An isolated frontend container stopped.');
       })
       .catch(async () => {
+        // An in-flight inspection can observe containers removed by shutdown.
+        // It must not exit while the signal handler is still cleaning up.
+        if (stopping) return;
         console.error('An isolated frontend container stopped before test cleanup.');
         await cleanup();
         process.exit(1);

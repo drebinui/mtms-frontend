@@ -121,11 +121,8 @@ test('two independent sessions converge through all four events and keep an unsa
     const leg = ((await created.json()) as { data: { leg: Leg } }).data.leg;
     await expect(page.getByRole('button', { name: 'Leg 1', exact: true })).toBeVisible();
     await live(page);
-    let details = 0;
-    page.on('request', (r) => {
-      if (new URL(r.url()).pathname === '/api/v1/shipments/' + shipment.id && r.method() === 'GET')
-        details++;
-    });
+    // Controlled unit timers verify exact coalescing counts. Real paired notifications
+    // may arrive in separate batches; this journey verifies the resulting UI state.
     expect(
       (
         await request.patch('/api/v1/shipments/' + shipment.id, {
@@ -138,14 +135,8 @@ test('two independent sessions converge through all four events and keep an unsa
       page.locator('.catalog-heading').getByText('Planned', { exact: true }),
     ).toBeVisible();
     await live(page);
-    expect(details).toBe(1);
     await page.getByRole('button', { name: 'Leg 1', exact: true }).click();
     const legView = await drawer(page, 'Leg 1');
-    let legReads = 0;
-    page.on('request', (r) => {
-      if (new URL(r.url()).pathname === '/api/v1/legs/' + leg.id && r.method() === 'GET')
-        legReads++;
-    });
     expect(
       (
         await request.post(`/api/v1/legs/${leg.id}/events`, {
@@ -156,7 +147,6 @@ test('two independent sessions converge through all four events and keep an unsa
     ).toBe(201);
     await expect(legView.getByText('Ready', { exact: true })).toBeVisible();
     await live(page);
-    expect(legReads).toBe(1);
     const carriers = (await (
       await request.get('/api/v1/carriers?transportMode=ROAD', { headers })
     ).json()) as { data: { carriers: Array<{ id: string; name: string }> } };

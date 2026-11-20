@@ -7,7 +7,6 @@ import {
   fixtureShipmentIds,
 } from './fixtures';
 
-// Keep operation files before real-auth.spec.ts, whose last case exhausts the auth rate limit.
 async function login(page: Page, role: string) {
   await page.goto('/login');
   await page.getByLabel('Email address', { exact: true }).fill(`${role}@frontend-e2e.test`);

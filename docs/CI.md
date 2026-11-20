@@ -17,8 +17,9 @@ the `linux/amd64` Docker image once, with the source commit in OCI labels and
 SPA deep links, missing assets, cache headers and retained chunks across replacement.
 
 The image is saved as a short-lived workflow artifact. Chromium, Firefox and WebKit
-jobs each load that same image, install their browser and start a separate disposable
-real backend. They use the backend revision in `ops/frontend/compatibility.json`,
+jobs each load that same image and install their browser. The suite runner starts a
+separate Playwright invocation for every spec file, each with a fresh disposable real
+backend, database and HTTPS proxy. They use the backend revision in `ops/frontend/compatibility.json`,
 compare its actual OpenAPI with the pinned snapshot and run all browser journeys.
 Backend changes require deliberate review of the contract and compatibility pin;
 this pipeline does not silently adopt the backend's latest branch.
@@ -30,6 +31,15 @@ public DEV checks must use the normal certificate chain. Synthetic database fixt
 are never pointed at DEV/PROD. Auth traces/videos remain disabled and retries remain
 zero. Fork pull requests run the checks job without the private backend key; complete
 browser acceptance requires a trusted branch run.
+
+The backend's real login limit is 10 requests per minute per client IP. Fast CI runs
+must not share its in-memory limiter across unrelated spec files. File isolation keeps
+normal login scenarios within their own budget and leaves the dedicated 401/429 test
+intact. No limit overrides, synthetic client IPs, login retries or fixed delays are used.
+Run full suites with `node scripts/run-browser-suite.mjs <browser>` (or the npm scripts).
+Direct `npx playwright test <file> --project=<browser>` remains useful for one spec;
+an unrestricted direct invocation shares one backend across all files and bypasses
+the suite's isolation.
 
 ## Private backend checkout
 
@@ -58,6 +68,10 @@ Use the digest for installation and rollback. Verify the GHCR package is private
 the server's existing read credential can access it. Publication has no DEV server key
 and does not restart services. Workflow concurrency serializes publication for each
 branch. A failure in checks or any browser prevents publication.
+
+After one-time setup, `sudo mtms-deploy-frontend` resolves the `:dev` channel to a digest
+and invokes the checked deployment procedure on the server. This is a manual command;
+publishing the channel in CI does not execute it. See the deployment runbook for setup.
 
 `/release.json` contains the frontend source revision, tested backend source revision,
 contract-source revision and OpenAPI SHA-256. The original contract provenance remains

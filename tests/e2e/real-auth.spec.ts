@@ -8,11 +8,17 @@ import { fixtureAccounts, fixtureOrganizations, fixturePassword } from './fixtur
 const signupEmail = 'new-company@frontend-e2e.test';
 const signupPassword = '  Newly registered password  ';
 
-async function login(page: Page, email: string, password = fixturePassword) {
+async function login(page: Page, email: string, password = fixturePassword, expectedStatus = 200) {
   await page.goto('/login');
   await page.getByLabel('Email address', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
+  const signingIn = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === '/api/v1/auth/login' &&
+      response.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  expect((await signingIn).status()).toBe(expectedStatus);
 }
 
 async function signup(page: Page, email = signupEmail) {
@@ -63,7 +69,7 @@ test.describe('real isolated backend sessions', () => {
     );
     console.log('Safe auth diagnostics:', JSON.stringify({ transportEvents, coordination }));
   });
-  // Keep the last rate-limit scenario last and restart the dedicated backend between engines.
+  // Keep the rate-limit scenario last within this file; the runner isolates each file.
   test.describe.configure({ mode: 'serial' });
 
   test('signup restores across simultaneous shared-cookie tabs and logout revokes access', async ({
@@ -304,7 +310,7 @@ test.describe('real isolated backend sessions', () => {
     await expect(
       page.getByText('An account with this email address already exists.', { exact: true }),
     ).toBeVisible();
-    await login(page, 'unknown@frontend-e2e.test', 'wrong password');
+    await login(page, 'unknown@frontend-e2e.test', 'wrong password', 401);
     await expect(
       page.getByText('The email address or password is incorrect.', { exact: true }),
     ).toBeVisible();

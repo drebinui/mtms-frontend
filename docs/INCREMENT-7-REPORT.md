@@ -94,6 +94,70 @@ The temporary WebKit server was stopped. No owned QA containers remained after c
 
 ## Remaining acceptance
 
+### CI authentication isolation follow-up on 2026-11-21
+
+Fast CI runs exposed shared authentication throttling: the unchanged backend allows
+10 login requests per minute per client IP, while one backend process had served all
+seven spec files in an engine. Firefox/WebKit failures reported real 429 responses
+in shipment setup. The authentication helper in `real-auth.spec.ts` had checked only
+the rendered identity, so unsuccessful logins could instead surface as email timeouts.
+
+`scripts/run-browser-suite.mjs` now launches each spec/project in a separate Playwright
+process, with fresh backend/database/proxy services and separate result directories.
+The CI matrix and all full-suite npm commands use this runner. It propagates failures
+and rejects empty/invalid runs; it does not retry failures, raise limits, spoof client
+IPs or insert login delays. Within-file serial authentication and the explicit 401/429
+acceptance case remain intact. Successful-login setup now asserts HTTP 200 immediately;
+the intentional invalid-credentials setup asserts 401.
+
+The repeated HTTPS runs also exposed a shutdown race: an in-flight container monitor
+could observe normal removal, exit early and leave the proxy on port 8443. Cleanup
+now shares one completion promise, and the monitor ignores inspections that complete
+during shutdown. A deterministic subprocess test reproduces that ordering and verifies
+removal of both owned containers, the network and the volume before a successful exit.
+
+Firefox also exposed a timing-dependent realtime assertion: the browser counted two
+detail reads instead of exactly one. Paired notifications can be delivered/processed
+in separate 100 ms coalescing windows. Exact single-batch counts remain covered by
+the existing controlled-timer unit tests; the real-browser journey asserts convergence
+for all four events, preserved editor drafts and history, without an unconditional
+single-request assumption across real transport/timer scheduling.
+
+The runner/operational checks passed all 13 targeted tests. The full Vitest suite
+passed 265 tests; the additional shutdown regression passed separately. TypeScript,
+lint, formatting and actionlint passed. Final per-spec production HTTPS acceptance:
+Chromium 28 passed; Firefox 26 passed / 2 intentional skips; WebKit 26 passed /
+2 intentional skips. Firefox checks resumed with isolated spec invocations after
+the cleanup and realtime assertion fixes. All seven spec result records in each
+engine report success. Chromium/Firefox ran locally; WebKit used the official
+Playwright 1.65.1 Linux browser server. The real 401/429 case passed in every engine.
+Backend and browser application source are unchanged. These are local checks;
+the updated GitHub Actions workflow still requires the operator's commit/push.
+
+### Server command follow-up on 2026-11-21
+
+`ops/frontend/mtms-deploy-frontend.sh` adds the requested zero-argument command
+`sudo mtms-deploy-frontend`. It resolves the successful CI `:dev` channel once,
+validates its digest and delegates to the existing installer. Registry errors and
+invalid digests leave the deployment intact; compatibility, locking and rollback
+remain owned by the installer. The server uses the installed backend's Node binary
+for JSON parsing without host Node.js/jq dependencies.
+
+`setup-command.sh` installs root-owned tools under `/usr/local/lib/mtms-frontend`
+and the command under `/usr/local/sbin`. It registers the command without running
+an application deployment. Future deployment-tool/template changes require another
+reviewed setup; application updates require only the server command after successful CI.
+
+The nine focused operational tests, TypeScript, lint, formatting, ShellCheck and
+actionlint checks passed. One-time setup also passed in a disposable Linux container,
+including exact file copies and root ownership with mode 750 for the command.
+The tested setup bundle was staged at
+`/opt/mtms-dev/releases/frontend-command.mtmgAr` and its five file checksums verified.
+The operator completed setup with interactive sudo. The installed command's root
+ownership, mode 750 and expected size were verified; all three installed service files
+match the tested bundle. The server command is available. No application deployment
+was initiated as part of command installation.
+
 Public deployment requires an operator's interactive sudo authentication. SSH access
 works after the user unlocks the existing key in their local agent. A later approved
 deployment requires staging the reviewed installer and immutable checked image before

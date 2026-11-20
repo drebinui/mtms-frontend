@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 
 const execute = promisify(execFile);
 const installer = resolve('ops/frontend/install.sh');
+const deployCommand = resolve('ops/frontend/mtms-deploy-frontend.sh');
 const backendImage = 'ghcr.io/drebinui/mtml-backend@sha256:' + 'b'.repeat(64);
 const frontendImage = 'ghcr.io/drebinui/mtms-frontend@sha256:' + 'f'.repeat(64);
 const previousImage = 'ghcr.io/drebinui/mtms-frontend@sha256:' + 'c'.repeat(64);
@@ -31,24 +32,40 @@ async function setup(previous = false) {
     await writeFile(join(deploy, 'frontend/.env.frontend'), `FRONTEND_IMAGE=${previousImage}\n`);
     await writeFile(join(deploy, 'frontend/compose.frontend.yaml'), 'previous frontend compose\n');
   }
-  const docker = `#!${process.execPath}
-const fs = require('node:fs');
-const args = process.argv.slice(2);
-fs.appendFileSync(process.env.MTMS_TEST_LOG, JSON.stringify(args) + '\\n');
-if (args[0] === 'compose') {
-  if (args.includes('ps')) console.log(args.at(-1) + '-id');
-  if (args.includes('up') && process.env.MTMS_TEST_FAIL_START && !fs.existsSync(process.env.MTMS_TEST_FAILED)) {
-    fs.writeFileSync(process.env.MTMS_TEST_FAILED, 'failed once'); process.exit(1);
-  }
-} else if (args[0] === 'inspect') {
-  console.log(args.at(-1) === 'backend-id' ? 'backend-local-id' : 'caddy-local-id');
-} else if (args[0] === 'image' && args.includes('inspect')) {
-  console.log(args.includes('{{.Id}}') ? 'backend-local-id' : (process.env.MTMS_TEST_BACKEND_REVISION || 'a'.repeat(40)));
-} else if (args[0] === 'run' && args.includes('cat')) {
-  console.log(JSON.stringify({backendRevision: 'a'.repeat(40)}));
-} else if (args[0] === 'run' && args.includes('node')) {
-  fs.readFileSync(0); console.log('a'.repeat(40));
-}
+  const docker = `#!/usr/bin/env bash
+set -eu
+printf '%s\\0' "$@" '' >> "$MTMS_TEST_LOG"
+last=''
+for argument in "$@"; do last="$argument"; done
+digest="\${MTMS_TEST_MANIFEST_DIGEST:-sha256:${'f'.repeat(64)}}"
+revision="\${MTMS_TEST_BACKEND_REVISION:-${'a'.repeat(40)}}"
+case "$1" in
+  compose)
+    if [[ " $* " == *' ps -q '* ]]; then printf '%s-id\\n' "$last"; fi
+    if [[ " $* " == *' up '* && -n "\${MTMS_TEST_FAIL_START:-}" && ! -f "$MTMS_TEST_FAILED" ]]; then
+      touch "$MTMS_TEST_FAILED"
+      exit 1
+    fi
+    ;;
+  buildx)
+    test -z "\${MTMS_TEST_REGISTRY_FAILURE:-}" || exit 1
+    printf '{"digest":"%s"}\\n' "$digest"
+    ;;
+  inspect)
+    if [[ "$last" == backend-id ]]; then echo backend-local-id; else echo caddy-local-id; fi
+    ;;
+  image)
+    if [[ " $* " == *'{{.Id}}'* ]]; then echo backend-local-id; else printf '%s\\n' "$revision"; fi
+    ;;
+  run)
+    if [[ " $* " == *' --entrypoint cat '* ]]; then
+      printf '{"backendRevision":"${'a'.repeat(40)}"}\\n'
+    elif [[ " $* " == *' --entrypoint node '* ]]; then
+      cat > /dev/null
+      if [[ "$last" == *.digest ]]; then printf '%s\\n' "$digest"; else printf '${'a'.repeat(40)}\\n'; fi
+    fi
+    ;;
+esac
 `;
   await writeFile(join(bin, 'docker'), docker, { mode: 0o755 });
   await writeFile(join(bin, 'id'), '#!/bin/sh\nprintf "%s\\n" "${MTMS_TEST_UID:-0}"\n', {
@@ -63,6 +80,7 @@ if (args[0] === 'compose') {
     PATH: bin + ':' + process.env.PATH,
     MTMS_FRONTEND_DEPLOY_DIR: deploy,
     MTMS_FRONTEND_BACKUP_ROOT: join(root, 'backups'),
+    MTMS_FRONTEND_PACKAGE_DIR: resolve('ops/frontend'),
     MTMS_TEST_LOG: join(root, 'calls.jsonl'),
     MTMS_TEST_FAILED: join(root, 'failed'),
   };
@@ -71,11 +89,13 @@ if (args[0] === 'compose') {
     original,
     run: (extra: Record<string, string> = {}, image = frontendImage) =>
       execute('bash', [installer, image], { env: { ...env, ...extra } }),
+    runLatest: (extra: Record<string, string> = {}, args: string[] = []) =>
+      execute('bash', [deployCommand, ...args], { env: { ...env, ...extra } }),
     calls: async () =>
       (await readFile(env.MTMS_TEST_LOG, 'utf8'))
-        .trim()
-        .split('\n')
-        .map((line) => JSON.parse(line) as string[]),
+        .split('\0\0')
+        .filter(Boolean)
+        .map((line) => line.split('\0')),
   };
 }
 describe('DEV frontend deployment boundaries', { timeout: 20000 }, () => {
@@ -139,6 +159,71 @@ describe('DEV frontend deployment boundaries', { timeout: 20000 }, () => {
     await expect(readFile(join(state.deploy, 'frontend/.env.frontend'))).rejects.toMatchObject({
       code: 'ENOENT',
     });
+    expect(await readFile(join(state.deploy, 'Caddyfile'), 'utf8')).toBe('original proxy\n');
+    expect(await readFile(join(state.deploy, '.env.dev'), 'utf8')).toBe(state.original);
+  });
+});
+
+describe('one-command frontend DEV deployment', { timeout: 20000 }, () => {
+  it('requires root and accepts no arguments before accessing the registry', async () => {
+    const state = await setup();
+    await expect(state.runLatest({ MTMS_TEST_UID: '1000' })).rejects.toMatchObject({ code: 2 });
+    await expect(state.runLatest({}, ['unexpected'])).rejects.toMatchObject({ code: 2 });
+    expect(await readFile(join(state.deploy, 'Caddyfile'), 'utf8')).toBe('original proxy\n');
+    await expect(readFile(join(state.deploy, 'frontend/.env.frontend'))).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+  });
+  it('resolves the DEV channel once and deploys exactly that immutable image through the installer', async () => {
+    const state = await setup();
+    await state.runLatest();
+    const calls = await state.calls();
+    expect(calls.filter((args) => args[0] === 'buildx')).toEqual([
+      [
+        'buildx',
+        'imagetools',
+        'inspect',
+        '--format',
+        '{{json .Manifest}}',
+        'ghcr.io/drebinui/mtms-frontend:dev',
+      ],
+    ]);
+    expect(calls.filter((args) => args[0] === 'pull')).toEqual([['pull', frontendImage]]);
+    const parser = calls.find((args) => args.includes('node') && args.at(-1)?.endsWith('.digest'));
+    expect(parser).toEqual(
+      expect.arrayContaining(['--network', 'none', '--read-only', '--pull', 'never', backendImage]),
+    );
+    expect(await readFile(join(state.deploy, 'frontend/.env.frontend'), 'utf8')).toContain(
+      frontendImage,
+    );
+    expect(await readFile(join(state.deploy, '.env.dev'), 'utf8')).toBe(state.original);
+  });
+  it('leaves the current deployment intact on registry errors or invalid manifest digests', async () => {
+    const state = await setup(true);
+    await expect(state.runLatest({ MTMS_TEST_REGISTRY_FAILURE: '1' })).rejects.toMatchObject({
+      code: 1,
+    });
+    await expect(
+      state.runLatest({ MTMS_TEST_MANIFEST_DIGEST: 'mutable-or-malformed' }),
+    ).rejects.toMatchObject({ code: 1 });
+    expect(await readFile(join(state.deploy, 'frontend/.env.frontend'), 'utf8')).toContain(
+      previousImage,
+    );
+    expect(await readFile(join(state.deploy, 'Caddyfile'), 'utf8')).toBe('original proxy\n');
+    expect((await state.calls()).some((args) => args.includes('up') || args[0] === 'pull')).toBe(
+      false,
+    );
+  });
+  it('preserves the installer compatibility checks, lock and rollback', async () => {
+    const state = await setup(true);
+    await expect(state.runLatest({ MTMS_TEST_LOCKED: '1' })).rejects.toMatchObject({ code: 1 });
+    await expect(
+      state.runLatest({ MTMS_TEST_BACKEND_REVISION: 'd'.repeat(40) }),
+    ).rejects.toMatchObject({ code: 1 });
+    await expect(state.runLatest({ MTMS_TEST_FAIL_START: '1' })).rejects.toMatchObject({ code: 1 });
+    expect(await readFile(join(state.deploy, 'frontend/.env.frontend'), 'utf8')).toContain(
+      previousImage,
+    );
     expect(await readFile(join(state.deploy, 'Caddyfile'), 'utf8')).toBe('original proxy\n');
     expect(await readFile(join(state.deploy, '.env.dev'), 'utf8')).toBe(state.original);
   });
