@@ -14,7 +14,8 @@ backend releases. The frontend image targets the existing server's `linux/amd64`
 
 1. `dev.mtmls.online` and `api.dev.mtmls.online` resolve to the server; TCP 80/443 reach
    its existing Caddy. Caddy obtains and renews the public certificate automatically.
-2. All frontend CI jobs pass and the workflow summary provides an immutable image digest.
+2. Required frontend CI checks pass and the publication summary provides an immutable
+   image digest. Full browser E2E is optional and runs through manual dispatch; see [CI](CI.md).
 3. Root Docker can pull the private frontend package from GHCR. Its registry read
    credential belongs on the server, not in the deployment bundle or frontend image.
 4. `/opt/mtms-dev` contains `.env.dev`, `compose.dev.yaml`, `compose.https.yaml` and

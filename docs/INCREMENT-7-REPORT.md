@@ -94,6 +94,28 @@ The temporary WebKit server was stopped. No owned QA containers remained after c
 
 ## Remaining acceptance
 
+### Manual browser acceptance follow-up on 2026-11-21
+
+For the current DEV stage, automatic CI retains ESLint, Prettier, TypeScript, OpenAPI
+checks, all Vitest tests, the production build and `test:image`. Publication on `main`
+pushes depends only on the checks job and publishes the exact smoke-tested artifact.
+
+Full Chromium/Firefox/WebKit HTTPS E2E is available through **Actions → Frontend CI →
+Run workflow → Run HTTPS browser E2E**. The input defaults to false, and automatic push
+or pull-request events never run the browser matrix. Manual dispatch builds its own
+checked artifact for the matrix and does not publish or deploy. Separate concurrency
+groups keep manual browser runs from delaying push-triggered publication.
+
+This supersedes the earlier requirement for all three browser jobs before DEV
+publication. Full browser acceptance remains available manually; the reported Chromium
+`ERR_NETWORK_CHANGED` during isolated network startup still requires separate diagnosis.
+Browser runtime code, dependencies and compatibility targets are unchanged.
+
+Validation: actionlint 1.7.12, TypeScript, ESLint, Prettier and `git diff --check`
+passed. Changes are limited to workflow configuration and documentation. Browser E2E
+was not launched for this configuration change; its manual invocation is documented
+above. No commit, push, image publication or DEV deployment was performed.
+
 ### CI authentication isolation follow-up on 2026-11-21
 
 Fast CI runs exposed shared authentication throttling: the unchanged backend allows

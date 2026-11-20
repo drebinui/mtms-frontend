@@ -1,7 +1,8 @@
 # Frontend continuous integration
 
-The frontend workflow checks changes, builds one production image, tests that image
-through HTTPS in three browser engines and publishes it only after every job passes.
+The frontend workflow checks changes, builds one production image and runs its
+standalone smoke test before publishing it. Full HTTPS browser E2E runs are manual
+and do not gate DEV image publication.
 DEV installation remains an explicit server operation; CI has no SSH or DEV credentials.
 
 ## Triggers and checks
@@ -10,14 +11,25 @@ DEV installation remains an explicit server operation; CI has no SSH or DEV cred
 and manual dispatch. Ubuntu 24.04 runners use Node.js 24 and the committed npm locks,
 including the separate `tools/dev-tools` package.
 
+Push and pull-request runs do not start the browser matrix. Manual dispatch includes
+a boolean `Run HTTPS browser E2E` input, disabled by default. Manual runs use a separate
+concurrency group from pushes, so a long browser run does not queue a new DEV publication.
+
 The checks job runs ESLint, Prettier, both TypeScript checks, OpenAPI provenance and
 generation checks, all unit/component tests and the Vite production build. It builds
 the `linux/amd64` Docker image once, with the source commit in OCI labels and
 `/release.json`. The standalone image smoke test verifies non-root/read-only startup,
 SPA deep links, missing assets, cache headers and retained chunks across replacement.
 
-The image is saved as a short-lived workflow artifact. Chromium, Firefox and WebKit
-jobs each load that same image and install their browser. The suite runner starts a
+The image is saved as a short-lived workflow artifact and passed to publication on
+successful `main` pushes. Browser E2E can be requested separately through manual dispatch.
+
+## Run browser E2E manually
+
+In GitHub, open **Actions → Frontend CI → Run workflow**, select the branch and enable
+**Run HTTPS browser E2E**. The checks job builds and smoke-tests the image; Chromium,
+Firefox and WebKit jobs each load that same artifact and install their browser.
+Manual dispatch does not publish or deploy an image. The suite runner starts a
 separate Playwright invocation for every spec file, each with a fresh disposable real
 backend, database and HTTPS proxy. They use the backend revision in `ops/frontend/compatibility.json`,
 compare its actual OpenAPI with the pinned snapshot and run all browser journeys.
@@ -29,8 +41,8 @@ container at `https://localhost:8443`. The backend issues Secure refresh cookies
 this mode. A temporary local CA is accepted only by the isolated test contexts;
 public DEV checks must use the normal certificate chain. Synthetic database fixtures
 are never pointed at DEV/PROD. Auth traces/videos remain disabled and retries remain
-zero. Fork pull requests run the checks job without the private backend key; complete
-browser acceptance requires a trusted branch run.
+zero. Automatic push and pull-request checks receive no private backend key. Manual
+browser acceptance requires the configured read-only key and a trusted repository branch.
 
 The backend's real login limit is 10 requests per minute per client IP. Fast CI runs
 must not share its in-memory limiter across unrelated spec files. File isolation keeps
@@ -67,7 +79,8 @@ not rebuild it. The job uses its scoped `GITHUB_TOKEN` with `packages: write` to
 Use the digest for installation and rollback. Verify the GHCR package is private and
 the server's existing read credential can access it. Publication has no DEV server key
 and does not restart services. Workflow concurrency serializes publication for each
-branch. A failure in checks or any browser prevents publication.
+branch. Publication depends only on the required checks job, including the image smoke
+test. Manual browser results are independent of publication.
 
 After one-time setup, `sudo mtms-deploy-frontend` resolves the `:dev` channel to a digest
 and invokes the checked deployment procedure on the server. This is a manual command;

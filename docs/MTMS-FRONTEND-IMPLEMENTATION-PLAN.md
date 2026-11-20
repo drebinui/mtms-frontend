@@ -143,6 +143,10 @@ Done when company admin cannot create `super_admin` or access another tenant, di
 Release tooling implemented on 2026-11-20. See [`INCREMENT-7-REPORT.md`](INCREMENT-7-REPORT.md)
 for CI, deployment and browser acceptance status.
 
+DEV CI policy updated with user approval on 2026-11-21: automatic code, contract,
+unit/component, build and image smoke checks gate publication. Full browser E2E runs
+only through manual dispatch with **Run HTTPS browser E2E** enabled. See [CI.md](CI.md).
+
 Tasks: add frontend CI for lint, typecheck, tests, build, contract drift and Playwright; run against dedicated LOCAL/CI backend/test tenants; verify target browsers (Chromium, Firefox, WebKit plus manual/target-version Edge/Opera and 2022 baselines); build frontend image; extend Caddy/Compose with same-origin `/api/v1` and `/socket.io` routing, HTTPS cookies, SPA deep-link fallback and correct missing-asset behavior; document image compatibility, rollback, diagnostics and smoke tests.
 
 Done when end-to-end company pilot passes on DEV with HTTPS and Socket.IO, security boundaries hold, and frontend/backend version pairing and rollback are documented. Do not run destructive E2E fixtures on DEV/PROD.

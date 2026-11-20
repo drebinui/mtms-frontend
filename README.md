@@ -93,8 +93,9 @@ The source tree contains no configured database URLs, real accounts or API secre
 - `/profile` shows the current session identity and logout for every role. Opening
   it does not add a `/users/me` request. Creation passwords stay in transient form
   state and requests, outside TanStack Query's query and mutation caches.
-- Release tooling builds one non-root production image, tests it behind Caddy HTTPS
-  in CI and publishes the checked artifact to GHCR. The DEV installer verifies the
+- Release tooling builds one non-root production image, runs its standalone smoke test
+  in CI and publishes the checked artifact to GHCR. Full HTTPS browser E2E is available
+  through manual dispatch with **Run HTTPS browser E2E** enabled. The DEV installer verifies the
   backend revision, saves configuration and restores the previous frontend/proxy
   on failure. A persistent volume retains hashed assets for open tabs.
   After one-time server setup, `sudo mtms-deploy-frontend` installs the latest checked

@@ -468,7 +468,9 @@ Required scenarios:
 Unit/component tests cover payload construction, permissions, date handling, route hints,
 error mapping, and session coordination. Network mocks cover failure states; a smaller
 real-backend browser suite verifies the complete flow and tenant boundaries. CI runs
-lint, frontend typecheck, tests, production build, contract drift checks, and E2E checks.
+lint, frontend typecheck, tests, production build, contract drift checks, and image smoke
+checks. For the DEV stage, the user approved manual-only browser E2E on 2026-11-21;
+these runs do not gate DEV image publication. See [CI.md](CI.md).
 Add pull-request checks explicitly: the current backend workflow only runs on main pushes.
 
 ## 12. Deployment and operations

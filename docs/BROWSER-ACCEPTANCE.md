@@ -7,12 +7,17 @@ upgrade application dependencies.
 
 ## Automated engine coverage
 
-CI runs the complete real-backend suite in the Playwright-pinned Chromium, Firefox
+Manual CI dispatch with **Run HTTPS browser E2E** enabled runs the complete real-backend
+suite in the Playwright-pinned Chromium, Firefox
 and WebKit engines against the same production image through Caddy HTTPS. Coverage
 includes authentication and shared-cookie tabs, Secure/HttpOnly refresh cookies,
 tenant permissions, pagination, translations, responsive views, catalog and shipment
 forms, ROAD/AIR lifecycle, history, Socket.IO resynchronization, REST fallback and
 production delivery/cache rules.
+
+For the current DEV stage, browser E2E does not run on automatic pushes or pull
+requests and does not gate image publication. Required CI retains code checks,
+unit/component tests, the production build and the standalone image smoke test.
 
 On macOS 14, use the matching Linux WebKit server described in the README. Current
 Playwright engines do not establish acceptance of historical branded versions.

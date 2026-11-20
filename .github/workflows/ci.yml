@@ -6,12 +6,17 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      run_e2e:
+        description: Run HTTPS browser E2E
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: frontend-ci-${{ github.ref }}
+  group: frontend-ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -57,8 +62,8 @@ jobs:
   browsers:
     name: HTTPS image / ${{ matrix.browser }}
     needs: checks
-    # Fork code gets the checks job but cannot receive the private backend deploy key.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # Only an explicit manual run receives the private backend deploy key.
+    if: github.event_name == 'workflow_dispatch' && inputs.run_e2e
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
@@ -129,7 +134,7 @@ jobs:
 
   publish:
     name: Publish the tested DEV image
-    needs: [checks, browsers]
+    needs: checks
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
