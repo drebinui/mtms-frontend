@@ -180,6 +180,17 @@ async function start() {
       password_hash: passwordHash,
     })),
   );
+  await database('users').insert(
+    Array.from({ length: 125 }, (_, index) => ({
+      organization_id: fixtureOrganizations.north,
+      email: `north-user-${String(index + 1).padStart(3, '0')}@frontend-e2e.test`,
+      first_name: 'Synthetic',
+      last_name: `User ${index + 1}`,
+      role: index % 2 === 0 ? 'customer' : 'dispatcher',
+      password_hash: passwordHash,
+      created_at: new Date('2026-01-01T00:00:00Z'),
+    })),
+  );
   startupStage = 'creating synthetic reference catalogs';
   const createdAt = new Date('2026-01-01T00:00:00Z');
   await database('locations').insert([

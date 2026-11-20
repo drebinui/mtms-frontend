@@ -18,3 +18,5 @@ export const legEndpoints = {
   detail: (id: string) => `/legs/${encodeURIComponent(id)}`,
   events: (id: string) => `/legs/${encodeURIComponent(id)}/events`,
 } as const;
+
+export const usersEndpoint = '/users';

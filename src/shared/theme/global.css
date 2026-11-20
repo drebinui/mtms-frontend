@@ -942,3 +942,34 @@ a:focus-visible {
   font-size: 13px;
   color: #59677c;
 }
+
+.users-display-zone {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 12px 0 20px;
+}
+.user-text {
+  overflow-wrap: anywhere;
+}
+.user-owner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+}
+.profile-details {
+  margin-top: 24px;
+}
+.profile-page > .ant-card {
+  max-width: 1000px;
+}
+
+.profile-page h2 {
+  overflow-wrap: anywhere;
+}
+.profile-page .ant-space-item {
+  min-width: 0;
+  max-width: 100%;
+}

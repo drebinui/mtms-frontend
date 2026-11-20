@@ -1,7 +1,9 @@
+import users from './users';
 import operations from './operations';
 import catalog from './catalog';
 import shipments from './shipments';
 export default {
+  users,
   operations,
   catalog,
   shipments,

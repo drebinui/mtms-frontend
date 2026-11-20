@@ -131,6 +131,9 @@ Done when two sessions converge on confirmed changes, reconnect resynchronizes, 
 
 ### Increment 6 — Administration
 
+Implemented on 2026-11-19. See [`INCREMENT-6-REPORT.md`](INCREMENT-6-REPORT.md) for
+delivered behavior, verification and the remaining organization-discovery dependency.
+
 Tasks: `/users` list/create for admins, `/profile` read-only identity/logout, explicit global-admin organization context. Do not build a fake organization selector from incomplete user/shipment data: organization discovery is a backend P1 dependency for full global-admin experience.
 
 Done when company admin cannot create `super_admin` or access another tenant, dispatcher/customer have no user administration, and global admin creates under explicitly chosen organization.

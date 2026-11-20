@@ -1,6 +1,11 @@
 import type { components, paths } from './generated/schema';
 
 export type User = components['schemas']['User'];
+export type ManagedUser = components['schemas']['ManagedUser'];
+export type CreateUser = components['schemas']['CreateUser'];
+export type UserFilters = NonNullable<paths['/users']['get']['parameters']['query']>;
+export type UserList =
+  paths['/users']['get']['responses'][200]['content']['application/json']['data'];
 export type UserRole = User['role'];
 export type LoginInput = paths['/auth/login']['post']['requestBody']['content']['application/json'];
 export type SignupInput = components['schemas']['SignupInput'];

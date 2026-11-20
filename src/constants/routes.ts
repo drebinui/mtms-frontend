@@ -1,5 +1,7 @@
 export const routes = {
   home: '/',
+  users: '/users',
+  profile: '/profile',
   login: '/login',
   signup: '/signup',
   forbidden: '/forbidden',
@@ -29,6 +31,12 @@ export const navigation = [
   {
     path: routes.carriers,
     label: 'catalog:carriers.title',
+    roles: ['super_admin', 'admin', 'dispatcher', 'customer'],
+  },
+  { path: routes.users, label: 'users:title', roles: ['super_admin', 'admin'] },
+  {
+    path: routes.profile,
+    label: 'users:profileTitle',
     roles: ['super_admin', 'admin', 'dispatcher', 'customer'],
   },
 ] as const;

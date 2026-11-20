@@ -1,9 +1,9 @@
 # MTMS Frontend
 
-Increments 1–5: the application shell, browser authentication, location/carrier
+Increments 1–6: the application shell, browser authentication, location/carrier
 catalogs, shipment drafts/details, leg planning, lifecycle actions, event history
-and shipment realtime for the existing MTMS backend. Administration and deployment
-belong to later increments.
+and shipment realtime, user administration and profiles for the existing MTMS
+backend. Deployment belongs to a later increment.
 
 ## Architecture
 
@@ -84,6 +84,14 @@ The source tree contains no configured database URLs, real accounts or API secre
   on four events, token reauthentication and a connection indicator. Transport failure
   retains manual REST refresh and bounded reconnect attempts. Lists refresh on tab
   return or manually; they have no organization-wide live subscription.
+- `/users` provides paginated user administration with exact email and role filters.
+  Company administrators create permitted roles in their own organization; global
+  administrators must explicitly supply the target organization UUID for creation.
+  Dispatcher/customer accounts have no user administration. Organization discovery
+  remains a backend dependency; the UI does not infer an organization directory.
+- `/profile` shows the current session identity and logout for every role. Opening
+  it does not add a `/users/me` request. Creation passwords stay in transient form
+  state and requests, outside TanStack Query's query and mutation caches.
 
 ## Session recovery
 
@@ -137,7 +145,8 @@ Vitest/Testing Library cover forms, translation parity, permissions, error handl
 redirects, protected HTTP replay, session races, browser coordination failure modes,
 catalog/shipment forms, URL pagination/filters, cache clearing, minimal metadata
 patches, concurrent refetch/drafts, paginated reference selection, full route loading,
-leg commands, completion gates, UTC/DST dates and event metadata.
+leg commands, completion gates, UTC/DST dates, event metadata, tenant-scoped user
+administration, explicit global creation ownership and read-only profiles.
 TypeScript checks the application, tests and Node configuration separately.
 
 For production-preview browser tests:
@@ -159,8 +168,8 @@ no backend build is written, and no configured LOCAL/DEV/PROD database is used.
 The harness creates only its own uniquely named/labelled loopback-only container,
 applies the existing auth, reference and shipment migrations there, and removes that container on shutdown.
 Fixtures are synthetic identities for four roles, two organizations and more than
-100 records per reference catalog, shared and foreign-organization records, and
-shipment drafts/a completed shipment. Browser tests exercise ROAD → AIR → ROAD
+100 records per reference catalog and in the company user directory, shared and
+foreign-organization records, and shipment drafts/a completed shipment. Browser tests exercise ROAD → AIR → ROAD
 through completion, carrier assignment/clearing, UTC dates during DST changes,
 server route rules, partial saves and paginated legs/events. Docker access
 and free loopback ports 3010/4173 are required. Browser binaries are installed under
@@ -222,11 +231,12 @@ Presentation does not access session/query state or call services. Shared contro
 receive values and callbacks from preference containers. Services remain independent
 of React and QueryClient; lint checks enforce those import boundaries. The
 `createHttpClient(session)` factory supplies authenticated transport to the location,
-carrier, shipment and leg services. Services are constructed in `main.tsx` and injected through an
+carrier, shipment, leg and user services. Services are constructed in `main.tsx` and injected through an
 application provider. Auth uses public transport with explicit Bearer authorization
 for `/users/me`.
 
-See [Increment 5 report](docs/INCREMENT-5-REPORT.md),
+See [Increment 6 report](docs/INCREMENT-6-REPORT.md),
+[Increment 5 report](docs/INCREMENT-5-REPORT.md),
 [Increment 4 report](docs/INCREMENT-4-REPORT.md),
 [Increment 3 report](docs/INCREMENT-3-REPORT.md),
 [Increment 2 report](docs/INCREMENT-2-REPORT.md),
@@ -236,4 +246,4 @@ See [Increment 5 report](docs/INCREMENT-5-REPORT.md),
 [implementation roadmap](docs/MTMS-FRONTEND-IMPLEMENTATION-PLAN.md) and
 [repository instructions](AGENTS.md).
 
-Increment 6, backend extensions and DEV/PROD deployment require separate approval.
+Increment 7, backend extensions and DEV/PROD deployment require separate approval.

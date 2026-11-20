@@ -1,0 +1,30 @@
+export default {
+  title: 'Usuarios',
+  eyebrow: 'ADMINISTRACIÓN DE USUARIOS',
+  description: 'Consulte cuentas y cree usuarios en las organizaciones permitidas.',
+  create: 'Crear usuario',
+  organizationContext: 'Contexto de organización',
+  allOrganizations: 'Todas las organizaciones',
+  selectedOrganization: 'Organización seleccionada',
+  ownOrganization: 'Su organización',
+  invalidContext: 'Filtros no válidos',
+  organizationHelp:
+    'Use un UUID de organización conocido para filtrar. Déjelo vacío para ver todas. No hay un directorio de organizaciones disponible.',
+  organizationPlaceholder: 'UUID de organización',
+  emailExact: 'Correo electrónico (coincidencia exacta)',
+  empty: 'No hay usuarios coincidentes.',
+  createDescription: 'Cree una cuenta con una contraseña inicial y el rol seleccionado.',
+  createOrganizationHelp:
+    'Elija explícitamente la organización propietaria. El usuario se creará en ella.',
+  submit: 'Crear cuenta',
+  created: 'Usuario {{email}} creado.',
+  createdHelp:
+    'Los filtros o la página actuales pueden ocultar la nueva cuenta. Organización propietaria:',
+  emailConflict: 'Esta dirección de correo ya está en uso.',
+  organizationUnavailable: 'No se encontró la organización propietaria. Compruebe su UUID.',
+  accessChanged: 'Su cuenta no puede crear usuarios en este momento.',
+  profileTitle: 'Mi perfil',
+  profileEyebrow: 'SU CUENTA',
+  profileDescription: 'Los datos actuales de su cuenta para consulta.',
+  profileHelp: 'La identidad se confirma al recargar la página y al volver a esta pestaña.',
+} as const;

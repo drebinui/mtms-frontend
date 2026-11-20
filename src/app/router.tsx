@@ -42,6 +42,18 @@ export function createAppRouter() {
               }),
               children: [
                 {
+                  path: routes.users,
+                  lazy: async () => ({
+                    Component: (await import('../containers/users/UsersContainer')).default,
+                  }),
+                },
+                {
+                  path: routes.profile,
+                  lazy: async () => ({
+                    Component: (await import('../containers/profile/ProfileContainer')).default,
+                  }),
+                },
+                {
                   path: routes.home,
                   lazy: async () => ({
                     Component: (await import('../containers/workspace/WorkspaceContainer')).default,

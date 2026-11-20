@@ -24,6 +24,8 @@ import { LegsContext } from './legsContext';
 import type { LegsService } from '../interfaces/operations';
 import { RealtimeProvider } from './RealtimeProvider';
 import type { ShipmentRealtime } from '../realtime/shipmentRealtime';
+import { UsersContext } from './usersContext';
+import type { UsersService } from '../interfaces/users';
 import '../shared/theme/global.css';
 
 const antLocales = { en: enUS, de: deDE, es: esES, ru: ruRU };
@@ -47,6 +49,7 @@ export function AppProviders({
   shipments,
   legs,
   realtime,
+  users,
 }: {
   children: ReactNode;
   manager: SessionManager;
@@ -55,6 +58,7 @@ export function AppProviders({
   shipments: ShipmentsService;
   legs: LegsService;
   realtime: ShipmentRealtime;
+  users: UsersService;
 }) {
   return (
     <I18nextProvider i18n={i18n}>
@@ -65,7 +69,9 @@ export function AppProviders({
               <ShipmentsContext.Provider value={shipments}>
                 <LegsContext.Provider value={legs}>
                   <SessionProvider manager={manager}>
-                    <RealtimeProvider realtime={realtime}>{children}</RealtimeProvider>
+                    <UsersContext.Provider value={users}>
+                      <RealtimeProvider realtime={realtime}>{children}</RealtimeProvider>
+                    </UsersContext.Provider>
                   </SessionProvider>
                 </LegsContext.Provider>
               </ShipmentsContext.Provider>
