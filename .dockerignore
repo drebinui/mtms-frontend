@@ -13,12 +13,6 @@
 !scripts/**
 !public/
 !public/**
-!tools/
-!tools/dev-tools/
-!tools/dev-tools/package.json
-!tools/dev-tools/package-lock.json
-!tools/dev-tools/eslint.mjs
-!tools/dev-tools/openapi.mjs
 !docs/
 !docs/contracts/
 !docs/contracts/**

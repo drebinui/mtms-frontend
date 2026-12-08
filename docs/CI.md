@@ -8,8 +8,7 @@ DEV installation remains an explicit server operation; CI has no SSH or DEV cred
 ## Triggers and checks
 
 `.github/workflows/ci.yml` runs for pushes to `main`, pull requests targeting `main`
-and manual dispatch. Ubuntu 24.04 runners use Node.js 24 and the committed npm locks,
-including the separate `tools/dev-tools` package.
+and manual dispatch. Ubuntu 24.04 runners use Node.js 24 and the committed npm lock.
 
 Push and pull-request runs do not start the browser matrix. Manual dispatch includes
 a boolean `Run HTTPS browser E2E` input, disabled by default. Manual runs use a separate
@@ -98,7 +97,6 @@ update and fresh checks before installation.
 
 ```bash
 npm ci
-npm run setup:tools
 npm run lint
 npm run format:check
 npm run typecheck

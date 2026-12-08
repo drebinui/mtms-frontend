@@ -19,15 +19,16 @@ Use Node.js 24.15+ within the 24.x line and npm 11. Docker and the adjacent
 
 ```bash
 npm ci
-npm run setup:tools
 ```
 
-The application uses **TypeScript 7.0.2**. `tools/dev-tools` is an independent private
-Node tooling package with its own lockfile: OpenAPI generation and typescript-eslint
-currently require older compiler API peer versions. Their TypeScript 5.9.3 dependency
-stays inside that directory; it does not select the application compiler. Both
-installation trees are resolved without `--force`, peer overrides or
-`--legacy-peer-deps`. Run `npm run setup:tools` after cloning or updating its lockfile.
+The application typechecks with **TypeScript 7.0.2**, installed as `typescript7`.
+`typescript-eslint` and `openapi-typescript` need the JavaScript compiler API, which
+TypeScript 7.0 does not provide, so the `typescript` name points to
+`@typescript/typescript6`. `openapi-typescript` declares a `^5.x` peer; a narrow
+`overrides` entry lets it use TypeScript 6, and `npm run api:check` verifies its output.
+The `typecheck` script calls the TypeScript 7 compiler by path because both packages
+provide a `tsc` binary. Remove the alias and override once both tools support
+TypeScript 7.
 
 ## Local development
 
@@ -147,7 +148,6 @@ npm test
 npm run build
 npm run api:check
 npm audit
-npm audit --prefix tools/dev-tools
 ```
 
 Vitest/Testing Library cover forms, translation parity, permissions, error handling,

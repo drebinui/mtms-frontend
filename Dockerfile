@@ -1,14 +1,12 @@
 FROM node:24-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-COPY tools/dev-tools/package.json tools/dev-tools/package-lock.json ./tools/dev-tools/
-RUN npm ci && npm ci --prefix tools/dev-tools
+RUN npm ci
 COPY tsconfig*.json vite.config.ts vitest.config.ts index.html ./
 COPY src ./src
 COPY tests ./tests
 COPY public ./public
 COPY scripts ./scripts
-COPY tools/dev-tools/*.mjs ./tools/dev-tools/
 COPY docs/contracts ./docs/contracts
 COPY ops/frontend/compatibility.json ./ops/frontend/compatibility.json
 ARG FRONTEND_REVISION=working-tree

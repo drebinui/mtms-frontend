@@ -40,6 +40,9 @@ profile page, catalogs, shipments, legs and realtime subscription UI remain late
 
 ## Toolchain decisions
 
+> Superseded on 2026-12-09: `tools/dev-tools` and `setup:tools` were removed in favor of
+> a TypeScript 6 alias in the root package. See the README. The text below is historical.
+
 The application compiler is **TypeScript 7.0.2**. Initial installation exposed two
 upstream peer constraints: `openapi-typescript@7.13.0` requires `typescript:^5.x`, and
 `typescript-eslint@8.73.0` requires `>=4.8.4 <6.1.0`. These tools and TypeScript 5.9.3

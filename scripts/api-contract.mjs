@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import openapiTS, { astToString } from '../tools/dev-tools/openapi.mjs';
+import openapiTS, { astToString } from 'openapi-typescript';
 
 export const contractUrl = new URL('../docs/contracts/backend-openapi.yaml', import.meta.url);
 export const generatedUrl = new URL('../src/interfaces/generated/schema.d.ts', import.meta.url);
